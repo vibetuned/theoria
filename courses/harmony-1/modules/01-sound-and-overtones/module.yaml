@@ -9,6 +9,12 @@ lessons:
     scene: OvertoneSeries
     content: content/en/overtones.md
 
-# The book has no pupil exercises before chapter IV's triad work; this module
-# is listening/concept only.
-exercises: []
+# The book has no formal pupil exercises before ch. IV; these two drill the
+# module's concepts directly (series spelling, fifth kinship).
+exercises:
+  - type: overtone-spelling
+    items: 4
+    seeds: [1, 2]
+  - type: fifth-kinship
+    items: 6
+    seeds: [1, 2]

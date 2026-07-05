@@ -63,6 +63,28 @@ def test_saetzchen_answer_realized_for_all_measures():
         assert len(chord.pitches) == 4
 
 
+def test_overtone_spelling_intervals():
+    exercise = GENERATORS["overtone-spelling"](items=2, seed=3)
+    answer = converter.parse(exercise.answer_musicxml)
+    notes = [n.pitch for n in answer.recurse().notes]
+    assert len(notes) == 16  # 2 fundamentals x 8 partials
+    # partial 2 is an octave above partial 1; partial 3 a fifth above 2
+    assert notes[1].ps - notes[0].ps == 12
+    assert notes[2].ps - notes[1].ps == 7
+    # the 7th partial is spelled as a flatted seventh over the fundamental
+    assert (notes[6].ps - notes[0].ps) == 34
+
+
+def test_fifth_kinship_answers():
+    exercise = GENERATORS["fifth-kinship"](items=3, seed=1)
+    answer = converter.parse(exercise.answer_musicxml)
+    notes = [n.pitch for n in answer.recurse().notes]
+    assert len(notes) == 9  # tone, overtone, origin per item
+    for i in range(0, 9, 3):
+        assert notes[i + 1].ps - notes[i].ps == 7  # fifth up
+        assert notes[i].ps - notes[i + 2].ps == 7  # fifth down
+
+
 def test_artifact_tree(tmp_path):
     exercise = GENERATORS["chord-connection"](key="C", items=4, seed=11)
     directory = exercise.save(tmp_path)

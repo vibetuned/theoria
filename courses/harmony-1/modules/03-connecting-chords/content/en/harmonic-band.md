@@ -20,3 +20,6 @@ leaps that can step; nothing steps that can stay.
 3. Every other voice takes the shortest way to its new chord tone —
    E steps to F, G steps to A. Three voices, three small motions, one
    smooth connection.
+4. Which chords can we join this way? I shares a tone with III, IV, V and
+   VI — but not with its neighbours II and VII. Degrees a second apart
+   share nothing; their connection comes later.

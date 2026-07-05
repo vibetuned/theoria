@@ -230,8 +230,104 @@ def _saetzchen_plan(rng: random.Random, items: int) -> list[int]:
     raise RuntimeError("Could not build a valid Sätzchen plan")
 
 
+# partials 1-8 as intervals above the fundamental; the 7th is notated as a
+# minor 21st (flat seventh two octaves up) — an approximation the lesson flags
+PARTIAL_INTERVALS = ("P1", "P8", "P12", "P15", "M17", "P19", "m21", "P22")
+FUNDAMENTALS = ("C2", "D2", "E-2", "F2", "G2", "A2", "B-1")
+
+
+def overtone_spelling(key: str = "C", items: int = 4, seed: int = 1) -> Exercise:
+    """Write the first eight partials over a given fundamental. `key` is
+    unused (fundamentals are drawn per item); kept for the generator API."""
+    from music21 import interval as m21_interval
+    from music21 import pitch as m21_pitch
+
+    rng = random.Random(seed)
+    fundamentals = [rng.choice(FUNDAMENTALS) for _ in range(items)]
+    worksheet, answer = [], []
+    number = 1
+    for fundamental in fundamentals:
+        base = m21_pitch.Pitch(fundamental)
+        partials = [
+            m21_interval.Interval(name).transposePitch(base).nameWithOctave
+            for name in PARTIAL_INTERVALS
+        ]
+        for i, pitch in enumerate(partials, start=1):
+            label = f"{fundamental}: partial {i}"
+            given = pitch if i == 1 else None
+            worksheet.append(_measure(number, label, [given] if given else None, "C"))
+            answer.append(_measure(number, label, [pitch], "C"))
+            number += 1
+    return Exercise(
+        id=f"overtone-spelling-s{seed}-n{items}",
+        type="overtone-spelling",
+        title="Spell the overtone series",
+        instructions=(
+            "For each fundamental, write the first eight partials. The "
+            "seventh partial is notated as a flat seventh — remember it is "
+            "only an approximation of the real overtone."
+        ),
+        key=key,
+        seed=seed,
+        params={"items": items, "fundamentals": fundamentals},
+        sources=[
+            SourceRef(pages="14-19", note="Der Ton; die Obertonreihe (ch. III)"),
+        ],
+        worksheet_musicxml=_score(worksheet),
+        answer_musicxml=_score(answer),
+    )
+
+
+KINSHIP_TONES = ("C4", "G4", "D4", "F4", "B-3", "E-4", "A4")
+
+
+def fifth_kinship(key: str = "C", items: int = 6, seed: int = 1) -> Exercise:
+    """For a given tone, write its overtone (fifth above) and its origin
+    (fifth below): G <- C -> F. `key` unused; kept for the generator API."""
+    from music21 import interval as m21_interval
+    from music21 import pitch as m21_pitch
+
+    rng = random.Random(seed)
+    tones = [rng.choice(KINSHIP_TONES) for _ in range(items)]
+    up, down = m21_interval.Interval("P5"), m21_interval.Interval("P-5")
+    worksheet, answer = [], []
+    number = 1
+    for tone in tones:
+        base = m21_pitch.Pitch(tone)
+        overtone = up.transposePitch(base).nameWithOctave
+        origin = down.transposePitch(base).nameWithOctave
+        for label, pitch, given in (
+            (f"{tone}: the tone", tone, True),
+            ("its overtone (fifth up)", overtone, False),
+            ("its origin (fifth down)", origin, False),
+        ):
+            worksheet.append(_measure(number, label, [pitch] if given else None, "C"))
+            answer.append(_measure(number, label, [pitch], "C"))
+            number += 1
+    return Exercise(
+        id=f"fifth-kinship-s{seed}-n{items}",
+        type="fifth-kinship",
+        title="Every tone points two ways",
+        instructions=(
+            "For each given tone, write the tone it generates (its strongest "
+            "overtone, a fifth above) and the tone that generates it (its "
+            "origin, a fifth below)."
+        ),
+        key=key,
+        seed=seed,
+        params={"items": items, "tones": tones},
+        sources=[
+            SourceRef(pages="14-23", note="Tone kinship: G <- C -> F (ch. III-IV)"),
+        ],
+        worksheet_musicxml=_score(worksheet),
+        answer_musicxml=_score(answer),
+    )
+
+
 GENERATORS = {
     "triad-spelling": triad_spelling,
     "chord-connection": chord_connection,
     "saetzchen": saetzchen,
+    "overtone-spelling": overtone_spelling,
+    "fifth-kinship": fifth_kinship,
 }
