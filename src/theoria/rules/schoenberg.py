@@ -107,6 +107,35 @@ RULES: dict[str, Rule] = {
             severity=Severity.ERROR,
             citation=Citation(pages="53-58", note="The dissonance is never doubled."),
         ),
+        Rule(
+            rule_id="SCH-64-DBL",
+            title="Six-four chord without doubled bass",
+            severity=Severity.ERROR,
+            citation=Citation(
+                pages="92-99",
+                note="Der Quartsextakkord: the bass tone (the fifth) is doubled.",
+            ),
+        ),
+        Rule(
+            rule_id="SCH-64-PREP",
+            title="Six-four bass not approached by common tone or step",
+            severity=Severity.ERROR,
+            citation=Citation(
+                pages="92-99",
+                note="Treated with the caution of a dissonance: the bass is "
+                "approached by common tone or step.",
+            ),
+        ),
+        Rule(
+            rule_id="SCH-64-NEXT",
+            title="Six-four not resolved over a stationary bass",
+            severity=Severity.ERROR,
+            citation=Citation(
+                pages="92-99",
+                note="The pupil's convention (cadential use, cf. pp. 174-177): "
+                "the next chord keeps the same bass tone — I 6/4 goes to V.",
+            ),
+        ),
     )
 }
 
@@ -226,6 +255,47 @@ def check_progression(progression: Progression) -> list[Violation]:
             progression.chords[i], progression.chords[i + 1], progression.key, i + 1
         )
     violations += check_dim5_treatment(progression)
+    violations += check_six_four(progression)
+    return violations
+
+
+def check_six_four(progression: Progression) -> list[Violation]:
+    """The pupil's six-four conventions (chords labeled with "6/4"):
+    bass doubled, bass approached by common tone or step, next chord over the
+    same bass tone."""
+    violations = []
+    chords = progression.chords
+    for i, chord in enumerate(chords):
+        if not (chord.roman or "").endswith("6/4"):
+            continue
+        bass_pc = pitch_class(chord.bass)
+        count = sum(1 for p in chord.pitches() if pitch_class(p) == bass_pc)
+        if count != 2:
+            violations.append(
+                _violation("SCH-64-DBL", "The six-four's bass tone is not doubled", i)
+            )
+        approached_ok = i > 0 and (
+            pitch_class(chords[i - 1].bass) == bass_pc  # common tone (any octave)
+            or abs(semitones_between(chords[i - 1].bass, chord.bass)) <= 2  # step
+        )
+        if not approached_ok:
+            violations.append(
+                _violation(
+                    "SCH-64-PREP",
+                    "The six-four's bass is not approached by common tone or step",
+                    i,
+                    ("bass",),
+                )
+            )
+        if i + 1 >= len(chords) or pitch_class(chords[i + 1].bass) != bass_pc:
+            violations.append(
+                _violation(
+                    "SCH-64-NEXT",
+                    "The chord after the six-four does not keep the same bass",
+                    i,
+                    ("bass",),
+                )
+            )
     return violations
 
 

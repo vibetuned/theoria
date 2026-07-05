@@ -378,6 +378,121 @@ def vii_resolution(key: str = "C", items: int = 2, seed: int = 1) -> Exercise:
     )
 
 
+def _labelled_plan_exercise(
+    *,
+    exercise_id: str,
+    exercise_type: str,
+    title: str,
+    instructions: str,
+    key: str,
+    seed: int,
+    params: dict,
+    sources: list[SourceRef],
+    plans: list[list],
+) -> Exercise:
+    """Shared shape for phrase exercises: realize each plan, validate, give
+    the first chord of each phrase in the worksheet."""
+    from theoria.exercises.realize import INVERSION_SUFFIX, _parse_item
+
+    worksheet, answer = [], []
+    number = 1
+    for plan in plans:
+        chords = realize_phrase(plan, key)
+        progression = Progression(key=key, chords=tuple(chords))
+        errors = [
+            v for v in check_progression(progression) if v.severity == Severity.ERROR
+        ]
+        if errors:
+            raise RuntimeError(f"Generated answer violates rules: {errors}")
+        for i, (item, chord) in enumerate(zip(plan, chords)):
+            degree, inversion = _parse_item(item)
+            label = DEGREE_LABELS[degree] + INVERSION_SUFFIX[inversion]
+            pitches = list(chord.pitches())
+            worksheet.append(_measure(number, label, pitches if i == 0 else None, key))
+            answer.append(_measure(number, label, pitches, key))
+            number += 1
+    return Exercise(
+        id=exercise_id,
+        type=exercise_type,
+        title=title,
+        instructions=instructions,
+        key=key,
+        seed=seed,
+        params=params,
+        sources=sources,
+        worksheet_musicxml=_score(worksheet),
+        answer_musicxml=_score(answer),
+    )
+
+
+def sixth_chords(key: str = "C", items: int = 6, seed: int = 1) -> Exercise:
+    """A Sätzchen-style phrase in which some middle chords stand as sixth
+    chords (first inversion): same connection rules, freer bass."""
+    rng = random.Random(seed)
+    plan = None
+    for _ in range(50):
+        degrees = _saetzchen_plan(rng, items)
+        eligible = list(range(1, items - 1))
+        marked = sorted(rng.sample(eligible, k=min(2, len(eligible))))
+        attempt = [
+            (degree, 1) if i in marked else degree for i, degree in enumerate(degrees)
+        ]
+        try:
+            realize_phrase(attempt, key)
+        except ValueError:
+            continue
+        plan = attempt
+        break
+    if plan is None:
+        raise RuntimeError(f"No realizable sixth-chord plan found (seed {seed})")
+    return _labelled_plan_exercise(
+        exercise_id=f"sixth-chords-{key.lower()}-s{seed}-n{items}",
+        exercise_type="sixth-chords",
+        title=f"Sixth chords in {key} major",
+        instructions=(
+            "Realize the plan in four parts. Chords marked 6 take their third "
+            "in the bass; do not double the bass tone of a sixth chord — "
+            "double the root (or the fifth). All connection rules still hold."
+        ),
+        key=key,
+        seed=seed,
+        params={"items": items, "plan": [list(p) if isinstance(p, tuple) else p for p in plan]},
+        sources=[
+            SourceRef(pages="62-72", note="Der Sextakkord"),
+            SourceRef(pages="87-92", note="Verbindung der Dreiklänge mit den Sextakkorden"),
+        ],
+        plans=[plan],
+    )
+
+
+def cadential_six_four(key: str = "C", items: int = 2, seed: int = 1) -> Exercise:
+    """Phrases closing through the cadential six-four: I–(IV|VI)–I6/4–V–I.
+    The six-four's bass is approached by step, doubled, and held into V."""
+    rng = random.Random(seed)
+    plans = [[1, rng.choice([4, 6]), (1, 2), 5, 1] for _ in range(items)]
+    return _labelled_plan_exercise(
+        exercise_id=f"cadential-six-four-{key.lower()}-s{seed}-n{items}",
+        exercise_type="cadential-six-four",
+        title=f"The cadential six-four in {key} major",
+        instructions=(
+            "Realize each phrase in four parts. The six-four chord doubles "
+            "its bass tone, its bass is approached by common tone or step, "
+            "and the next chord keeps the same bass: I 6/4 goes to V."
+        ),
+        key=key,
+        seed=seed,
+        params={
+            "items": items,
+            "plans": [[list(p) if isinstance(p, tuple) else p for p in plan] for plan in plans],
+        },
+        sources=[
+            SourceRef(pages="92-99", note="Der Quartsextakkord"),
+            SourceRef(pages="174-177", note="Der 6/4-Akkord in der Kadenz"),
+        ],
+        plans=plans,
+    )
+
+
 GENERATORS = {
     "triad-spelling": triad_spelling,
     "chord-connection": chord_connection,
@@ -385,4 +500,6 @@ GENERATORS = {
     "overtone-spelling": overtone_spelling,
     "fifth-kinship": fifth_kinship,
     "vii-resolution": vii_resolution,
+    "sixth-chords": sixth_chords,
+    "cadential-six-four": cadential_six_four,
 }

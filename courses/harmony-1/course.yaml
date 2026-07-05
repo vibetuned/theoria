@@ -30,7 +30,7 @@ modules:
   - slug: 05-inversions
     title: "Inversions: the sixth chord and the six-four chord"
     book: { chapters: ["IV"], pages: "62-99" }
-    status: planned
+    status: in-progress
   - slug: 06-seventh-chords
     title: "Seventh chords: preparation and resolution"
     book: { chapters: ["IV"], pages: "99-115" }
