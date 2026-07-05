@@ -1,0 +1,105 @@
+"""Course/module manifests and the build orchestration.
+
+A course is a directory under `courses/` with a `course.yaml` listing its
+modules. Each module directory holds everything the module is made of:
+
+    courses/harmony-1/modules/03-connecting-chords/
+        module.yaml     title, book mapping, lessons (scene per lesson),
+                        exercise configs (generator, key, items, seeds)
+        content/en/     lesson prose and narration (i18n by directory)
+        scenes.py       Manim scenes (checkpoint comments)
+
+`build_module` renders everything into a mirrored output tree, kept out of
+git — sources live in `courses/`, outputs in `build/`:
+
+    build/harmony-1/03-connecting-chords/
+        exercises/<id>/{exercise.yaml,worksheet.musicxml,answer.musicxml}
+        videos/<Scene>.mp4
+"""
+
+from __future__ import annotations
+
+import os
+import subprocess
+from pathlib import Path
+
+import yaml
+from pydantic import BaseModel
+
+from theoria.exercises import GENERATORS
+from theoria.paths import REPO_ROOT
+
+BUILD_ROOT = REPO_ROOT / "build"
+QUALITY_FLAGS = {"low": "-l", "medium": "-m", "high": "--hd", "uhd": "--uhd"}
+
+
+class Lesson(BaseModel):
+    id: str
+    scene: str
+    content: str  # path relative to the module dir, e.g. content/en/lesson.md
+
+
+class ExerciseConfig(BaseModel):
+    type: str
+    key: str = "C"
+    items: int = 8
+    seeds: list[int] = [1]
+
+
+class BookRef(BaseModel):
+    chapters: list[str] = []
+    pages: str = ""
+
+
+class Module(BaseModel):
+    slug: str
+    title: str
+    book: BookRef = BookRef()
+    lessons: list[Lesson] = []
+    exercises: list[ExerciseConfig] = []
+    course_slug: str = ""  # filled by load_module from the directory layout
+
+    def output_dir(self, out_root: Path | None = None) -> Path:
+        return (out_root or BUILD_ROOT) / self.course_slug / self.slug
+
+
+def load_module(module_dir: Path) -> Module:
+    module_dir = Path(module_dir).resolve()
+    data = yaml.safe_load((module_dir / "module.yaml").read_text())
+    return Module(**data, course_slug=module_dir.parent.parent.name)
+
+
+def build_module(
+    module_dir: Path,
+    quality: str = "low",
+    skip_videos: bool = False,
+    out_root: Path | None = None,
+) -> Path:
+    """Generate all exercise artifacts and render all lesson scenes."""
+    module = load_module(module_dir)
+    out = module.output_dir(out_root)
+
+    for config in module.exercises:
+        generator = GENERATORS[config.type]
+        for seed in config.seeds:
+            exercise = generator(key=config.key, items=config.items, seed=seed)
+            exercise.save(out)
+
+    if not skip_videos and module.lessons:
+        scenes_file = Path(module_dir) / "scenes.py"
+        env = {**os.environ, "PYGLET_SHADOW_WINDOW": "0"}
+        for lesson in module.lessons:
+            subprocess.run(
+                [
+                    "manimgl",
+                    str(scenes_file),
+                    lesson.scene,
+                    "-w",
+                    QUALITY_FLAGS[quality],
+                    "--video_dir",
+                    str(out / "videos"),
+                ],
+                env=env,
+                check=True,
+            )
+    return out

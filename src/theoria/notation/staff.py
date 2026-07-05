@@ -63,3 +63,31 @@ class Staff(VGroup):
         """A clef glyph placed on its reference line."""
         glyph = SmuflGlyph(name, staff_space=self.staff_space, **kwargs)
         return self.place(glyph, x_ss, CLEF_STEPS[name])
+
+    def ledger_lines(
+        self, x_ss: float, step: float, head_width_ss: float = 1.2, color=WHITE
+    ) -> VGroup:
+        """Ledger lines a notehead at (x_ss, step) needs. Lines sit on even
+        steps below -2 or above 10; empty group if none are needed."""
+        defaults = engraving_defaults()
+        thickness = defaults["legerLineThickness"] * self.staff_space
+        width = (head_width_ss + 2 * defaults["legerLineExtension"]) * self.staff_space
+        if step <= -2:
+            lines_at = range(-2, int(step) - 1, -2)
+        elif step >= 10:
+            lines_at = range(10, int(step) + 1, 2)
+        else:
+            lines_at = ()
+        group = VGroup()
+        for line_step in lines_at:
+            line = Rectangle(
+                width=width,
+                height=thickness,
+                fill_color=color,
+                fill_opacity=1.0,
+                stroke_width=0.0,
+            )
+            center = self.point_for(x_ss + head_width_ss / 2, line_step)
+            line.move_to(center)
+            group.add(line)
+        return group

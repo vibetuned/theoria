@@ -28,14 +28,32 @@ def render(
 
 
 @app.command()
+def build(
+    module_dir: str = typer.Argument(
+        help="Module directory, e.g. courses/harmony-1/modules/03-connecting-chords"
+    ),
+    quality: str = typer.Option("low", help="low | medium | high | uhd"),
+    skip_videos: bool = typer.Option(False, help="Only generate exercises"),
+) -> None:
+    """Build a module: all exercises + lesson videos into build/<course>/<module>/."""
+    from pathlib import Path
+
+    from theoria.courses import build_module
+
+    out = build_module(Path(module_dir), quality=quality, skip_videos=skip_videos)
+    typer.echo(out)
+
+
+@app.command()
 def worksheet(
     exercise_type: str = typer.Argument(help="triad-spelling | chord-connection | saetzchen"),
     key: str = typer.Option("C", help="Major key, e.g. C, G, Bb"),
     items: int = typer.Option(8),
     seed: int = typer.Option(1, help="Same seed -> identical worksheet"),
-    out: str = typer.Option("artifacts", help="Artifact tree root"),
+    out: str = typer.Option("build/adhoc", help="Artifact tree root"),
 ) -> None:
-    """Generate a MusicXML worksheet + answer key artifact tree."""
+    """Generate one ad-hoc MusicXML worksheet + answer key (module builds
+    are the normal path — see `theoria build`)."""
     from pathlib import Path
 
     from theoria.exercises import GENERATORS

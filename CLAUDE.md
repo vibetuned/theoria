@@ -47,10 +47,20 @@ Harmonielehre, 3rd ed. 1922 — public domain German source).
 - **Exercises**: `Generator.generate(params, rng_seed)` must be deterministic per seed.
   Checkers return structured `Violation` objects that reference rule ids and citations
   from `theoria.rules`.
-- **Worksheets are MusicXML, never PDF.** Exercise output is an artifact tree:
-  `artifacts/exercises/<type>/<id>/` containing `exercise.yaml` (params, seed,
-  source citations), `worksheet.musicxml`, `answer.musicxml`. Every example and
-  exercise carries source records (work, edition, pages).
+- **Layout: sources in `courses/`, outputs in `build/`.** A module directory
+  (`courses/<course>/modules/NN-slug/`) holds everything it is made of:
+  `module.yaml` (title, book mapping, lessons, exercise configs),
+  `content/<lang>/*.md` (prose + narration), `scenes.py`. `theoria build
+  <module-dir>` renders the mirrored output tree
+  `build/<course>/<module>/{exercises,videos}/` — generated, gitignored, never
+  committed. Nothing generated lives anywhere else; no stray `artifacts/` or
+  top-level `media/` outputs.
+- **Worksheets are MusicXML, never PDF.** Each exercise saves as
+  `exercises/<type>/<id>/` containing `exercise.yaml` (params, seed, source
+  citations), `worksheet.musicxml`, `answer.musicxml`. Every example and
+  exercise carries source records (work, edition, pages). Answer keys are the
+  reference MusicXML for the external piano practice app — theoria has no
+  grading interface by design.
 - **Scene divider comments** (required by the review plugin): every logical beat in
   a scene's `construct()` starts with `# {[N]} Checkpoint: <description>`, numbered
   sequentially from 1 within the scene. Never use ad-hoc divider comments.

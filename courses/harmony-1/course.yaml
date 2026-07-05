@@ -1,0 +1,69 @@
+# Harmony I — modernized curriculum after Schoenberg's Harmonielehre
+# (3rd ed., Universal-Edition 1922, public domain).
+# Scan: https://archive.org/details/harmonielehre00asch
+# Page numbers after p. 416 are OCR-unreliable; verify before citing.
+
+slug: harmony-1
+title: "Harmony I — after Schoenberg's Theory of Harmony"
+book:
+  work: "Schoenberg, Harmonielehre, 3rd ed. (Universal-Edition, 1922)"
+  url: https://archive.org/details/harmonielehre00asch
+
+# A module directory exists once work on it starts; this list is the plan.
+modules:
+  - slug: 01-sound-and-overtones
+    title: "Sound, the overtone series, consonance and dissonance"
+    book: { chapters: ["III"], pages: "14-19" }
+    status: planned
+  - slug: 02-diatonic-triads
+    title: "The major scale and its diatonic triads"
+    book: { chapters: ["IV"], pages: "20-43" }
+    status: in-progress
+  - slug: 03-connecting-chords
+    title: "Connecting chords: the harmonic band and the shortest way"
+    book: { chapters: ["IV"], pages: "43-53" }
+    status: in-progress
+  - slug: 04-seventh-degree
+    title: "The seventh degree and first dissonance treatment"
+    book: { chapters: ["IV"], pages: "53-62" }
+    status: planned
+  - slug: 05-inversions
+    title: "Inversions: the sixth chord and the six-four chord"
+    book: { chapters: ["IV"], pages: "62-99" }
+    status: planned
+  - slug: 06-seventh-chords
+    title: "Seventh chords: preparation and resolution"
+    book: { chapters: ["IV"], pages: "99-115" }
+    status: planned
+  - slug: 07-minor-mode
+    title: "The minor mode and its turning points (Wendepunkte)"
+    book: { chapters: ["V"], pages: "116-136" }
+    status: planned
+  - slug: 08-root-progressions
+    title: "Root progressions and connections without a common tone"
+    book: { chapters: ["VI", "VII"], pages: "137-153" }
+    status: planned
+  - slug: 09-cadences
+    title: "Closes and cadences; the deceptive cadence; the cadential six-four"
+    book: { chapters: ["VII"], pages: "153-177" }
+    status: planned
+  - slug: 10-modulation-1
+    title: "Modulation I: the first circle of fifths"
+    book: { chapters: ["IX"], pages: "182-212" }
+    status: planned
+  - slug: 11-secondary-dominants
+    title: "Secondary dominants and the diminished seventh chord"
+    book: { chapters: ["X"], pages: "213-245" }
+    status: planned
+  - slug: 12-modulation-2
+    title: "Modulation II: farther circles, the minor subdominant, the Neapolitan"
+    book: { chapters: ["XII", "XIII"], pages: "253-287" }
+    status: planned
+  - slug: 13-frontiers
+    title: "At the frontiers of tonality: augmented and vagrant chords"
+    book: { chapters: ["XIV"], pages: "288-341" }
+    status: planned
+  - slug: 14-chorale-and-nonchord-tones
+    title: "Chorale harmonization and 'non-harmonic' tones"
+    book: { chapters: ["XVI", "XVII"], pages: "" }  # pages OCR-unverified
+    status: planned

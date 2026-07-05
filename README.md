@@ -26,9 +26,21 @@ project conventions and architecture rules.
 
 ## Layout
 
+- `courses/harmony-1/` — **the content tree**: `course.yaml` (full curriculum,
+  book mapping) and one directory per module holding `module.yaml`,
+  `content/en/` prose, and `scenes.py`
+- `build/` — generated mirror of the course tree (`theoria build <module-dir>`
+  puts `exercises/` and `videos/` there); gitignored
 - `src/theoria/` — library: `core` (domain), `notation` (two rendering tiers),
-  `audio`, `exercises` (M1), `rules` (M1, Schoenberg's checkable voice-leading
-  rules with book citations)
-- `courses/harmony-1/` — course content (module structure, i18n-ready prose)
+  `audio`, `rules` (Schoenberg's rules with book citations), `exercises`
+  (generators), `courses` (module manifests + build)
 - `assets/smufl/` — Bravura/SMuFL metadata (engraving defaults, glyph anchors)
-- `examples/vertical_slice.py` — end-to-end pipeline demo
+- `examples/vertical_slice.py` — end-to-end pipeline demo (dev tool, not course
+  content)
+
+## Building a module
+
+```sh
+uv run theoria build courses/harmony-1/modules/03-connecting-chords
+# -> build/harmony-1/03-connecting-chords/{exercises,videos}/
+```
