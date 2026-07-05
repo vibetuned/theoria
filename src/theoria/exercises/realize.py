@@ -239,7 +239,9 @@ def _ranked_voicings(
         motion = sum(
             abs(semitones_between(near[voice], pitches[voice])) for voice in pitches
         )
-        scored.append(((preference_rank, warnings, motion), candidate))
+        # smoothness outranks doubling choice: root- vs fifth-doubling are both
+        # legitimate, a leap warning is not worth "winning" the preference
+        scored.append(((warnings, preference_rank, motion), candidate))
     if not scored:
         raise ValueError(f"No rule-abiding voicing found for {label} in {key}")
     scored.sort(key=lambda entry: entry[0])

@@ -20,12 +20,16 @@ def test_sixth_chord_realization(key):
     chords = realize_phrase([1, (5, 1), 1], key)
     assert _errors(Progression(key=key, chords=tuple(chords))) == []
     v6 = chords[1]
-    (root, third, _), _ = triad_tones(5, key)
+    (root, third, fifth), _ = triad_tones(5, key)
     assert pitch_class(v6.bass) == third  # third in the bass
     assert v6.roman == "V6"
-    # bass tone not doubled; root doubled
+    # bass tone never doubled; root or fifth doubled
     assert sum(1 for p in v6.pitches() if pitch_class(p) == third) == 1
-    assert sum(1 for p in v6.pitches() if pitch_class(p) == root) == 2
+    doubled = {
+        pc: sum(1 for p in v6.pitches() if pitch_class(p) == pc)
+        for pc in (root, fifth)
+    }
+    assert sorted(doubled.values()) == [1, 2]
 
 
 @pytest.mark.parametrize("key", ["C", "G"])

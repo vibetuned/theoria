@@ -8,6 +8,9 @@ lessons:
   - id: sixth-chord
     scene: TheSixthChord
     content: content/en/sixth-chord.md
+  - id: connecting-sixth-chords
+    scene: ConnectingSixthChords
+    content: content/en/connecting-sixth-chords.md
   - id: six-four
     scene: SixFourCadence
     content: content/en/six-four.md
