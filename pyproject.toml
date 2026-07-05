@@ -1,0 +1,34 @@
+[project]
+name = "theoria"
+version = "0.1.0"
+description = "Music theory learning platform: Manim-animated lessons and exercise generators, course by course"
+readme = "README.md"
+authors = [
+    { name = "pedrogasg", email = "pedrogas_g@hotmail.com" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "audioop-lts>=0.2.2",
+    "fonttools>=4.63.0",
+    "lxml>=6.1.1",
+    "manimgl==1.7.2",
+    "mido>=1.3.3",
+    "music21>=10.5.0",
+    "pydantic>=2.13.4",
+    "pyyaml>=6.0.3",
+    "setuptools<81",
+    "typer>=0.26.8",
+    "verovio>=6.2.1",
+]
+
+[project.scripts]
+theoria = "theoria.cli:app"
+
+[build-system]
+requires = ["uv_build>=0.9.26,<0.10.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.1.1",
+]

@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+.pytest_cache/
+
+# Render output
+media/
+*.mp4
+*.wav
+*.mid
+!tests/data/*.mid
+
+# Large binary assets fetched by script
+assets/soundfonts/*
+!assets/soundfonts/README.md
+
+# Editors
+.vscode/
+.idea/

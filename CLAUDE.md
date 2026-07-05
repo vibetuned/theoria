@@ -1,0 +1,49 @@
+# theoria — music theory learning platform
+
+Manim-animated concept videos + exercise generators, organized as courses grounded in
+books. First course: `courses/harmony-1` (modernized curriculum after Schoenberg's
+Harmonielehre, 3rd ed. 1922 — public domain German source).
+
+## Commands
+
+- `uv run pytest` — run tests
+- `PYGLET_SHADOW_WINDOW=0 uv run manimgl <file> <Scene> -w -l` — render scene to file
+  (480p test quality; `--hd` for finals). **PYGLET_SHADOW_WINDOW=0 is required**: the
+  pyglet shadow GL window otherwise collides with manimgl's standalone render context
+  (X errors, exit 1). The `theoria` CLI sets it automatically.
+- `uv run theoria --help` — project CLI (rendering, worksheets, checking)
+
+## Architecture rules
+
+- **Engine**: ManimGL 1.7.2 (3b1b's manim, `manimlib` imports), pinned. All manim
+  imports live inside `theoria.notation` and scene files — nowhere else — so an
+  engine swap stays cheap. (`setuptools<81` and `audioop-lts` are required shims for
+  manimgl on Python 3.13; do not remove them.)
+- **Theory correctness**: music21 is the engine (roman numerals, voice-leading checks,
+  figured bass, MusicXML I/O). It never leaks above `theoria.core` — domain code uses
+  our thin wrappers.
+- **Interchange format**: MusicXML for all musical content (exercises, answers,
+  engraving input).
+- **Notation, two tiers, one glyph source (Bravura)**:
+  - Tier 1 (`theoria.notation.glyphs`, `staff`): didactic build-ups from
+    fontTools-extracted Bravura outlines + SMuFL metadata (`assets/smufl/`). Never
+    render music glyphs through Pango `Text` — PUA font fallback silently substitutes
+    wrong fonts (verified: U+E050 falls back to Linux Libertine).
+  - Tier 2 (`theoria.notation.score`): real engraved examples via music21 → MusicXML →
+    Verovio SVG → per-id mobjects (lxml splits `<g id>` subtrees; `xmlIdSeed` makes
+    ids deterministic).
+- **Units**: staff spaces everywhere in notation code. 1 staff space = 0.25 em
+  = 250 Bravura font units. Per SMuFL registration, a glyph's origin sits on the
+  baseline = the middle of the staff's bottom line.
+- **Audio**: mido → .mid → FluidSynth CLI (`/usr/share/sounds/sf2/FluidR3_GM.sf2`)
+  → WAV → `Scene.add_sound`.
+- **Content/code separation (i18n)**: all lesson/exercise prose lives in
+  `courses/*/modules/*/content/<lang>/` files, never in Python. Scenes import content.
+- **Book citations**: rule checkers carry citations to the 1922 German edition
+  (page numbers). OCR page numbers after p. 416 are unreliable — verify against the
+  scan (archive.org/details/harmonielehre00asch) before adding citations.
+- **Copyright**: never quote the Carter English translation (copyrighted). Original
+  English prose only; quoting/translating the PD 1922 German text is fine.
+- **Exercises**: `Generator.generate(params, rng_seed)` must be deterministic per seed.
+  Checkers return structured `Violation` objects that reference rule ids and citations
+  from `theoria.rules`.
