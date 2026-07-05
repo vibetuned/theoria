@@ -29,7 +29,7 @@ def render(
 
 @app.command()
 def worksheet(
-    exercise_type: str = typer.Argument(help="triad-spelling | chord-connection"),
+    exercise_type: str = typer.Argument(help="triad-spelling | chord-connection | saetzchen"),
     key: str = typer.Option("C", help="Major key, e.g. C, G, Bb"),
     items: int = typer.Option(8),
     seed: int = typer.Option(1, help="Same seed -> identical worksheet"),

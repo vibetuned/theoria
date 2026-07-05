@@ -34,6 +34,35 @@ def test_chord_connection_worksheet_prompts_only_first_chord():
     assert len(list(answer.recurse().getElementsByClass("Chord"))) == 5
 
 
+def test_saetzchen_plan_shape():
+    exercise = GENERATORS["saetzchen"](key="C", items=8, seed=5)
+    degrees = exercise.params["degrees"]
+    assert len(degrees) == 8
+    assert degrees[0] == 1 and degrees[-1] == 1
+    assert degrees[-2] in (4, 5)
+    # every adjacent pair shares a common tone (a third/fourth/fifth/sixth apart)
+    for a, b in zip(degrees, degrees[1:]):
+        assert (b - a) % 7 in {2, 3, 4, 5}
+    assert len(exercise.params["progression_types"]) == 7
+
+
+def test_saetzchen_deterministic_and_seed_varied():
+    a = GENERATORS["saetzchen"](key="C", items=8, seed=5)
+    b = GENERATORS["saetzchen"](key="C", items=8, seed=5)
+    c = GENERATORS["saetzchen"](key="C", items=8, seed=6)
+    assert a.answer_musicxml == b.answer_musicxml
+    assert a.params["degrees"] != c.params["degrees"]
+
+
+def test_saetzchen_answer_realized_for_all_measures():
+    exercise = GENERATORS["saetzchen"](key="G", items=8, seed=2)
+    answer = converter.parse(exercise.answer_musicxml)
+    chords = list(answer.recurse().getElementsByClass("Chord"))
+    assert len(chords) == 8
+    for chord in chords:
+        assert len(chord.pitches) == 4
+
+
 def test_artifact_tree(tmp_path):
     exercise = GENERATORS["chord-connection"](key="C", items=4, seed=11)
     directory = exercise.save(tmp_path)

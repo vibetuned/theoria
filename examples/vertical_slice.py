@@ -32,6 +32,7 @@ TRIAD = (("C5", "root"), ("E5", "third"), ("G5", "fifth"))
 
 class VerticalSlice(Scene):
     def construct(self):
+        self.embed()
         # {[1]} Checkpoint: title
         title = Text("The C major triad", font_size=40).to_edge(UP)
         self.play(Write(title))

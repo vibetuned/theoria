@@ -22,7 +22,7 @@ from theoria.core import Progression
 from theoria.core.pitches import semitones_between
 from theoria.exercises.model import Exercise, SourceRef
 from theoria.exercises.realize import DEGREE_LABELS, connect, realize_first_chord
-from theoria.rules import Severity, check_progression
+from theoria.rules import Severity, check_progression, classify_root_progression
 
 # degrees a third/fourth/fifth/sixth apart share at least one tone
 _COMMON_TONE_DIFFS = {2, 3, 4, 5}
@@ -152,7 +152,86 @@ def chord_connection(key: str = "C", items: int = 6, seed: int = 1) -> Exercise:
     )
 
 
+def saetzchen(key: str = "C", items: int = 8, seed: int = 1) -> Exercise:
+    """A little phrase (Sätzchen), the capstone of the first module: begins
+    and ends on I, every connection shares a common tone, closing IV–I or V–I
+    ("Das Sätzchen beginnt und schließt mit dem Dreiklang der I. Stufe",
+    p. 47). The realized answer is the reference MusicXML the piano practice
+    app compares student input against."""
+    if items < 4:
+        raise ValueError("A Sätzchen needs at least 4 chords")
+    rng = random.Random(seed)
+    degrees = _saetzchen_plan(rng, items)
+
+    chords = [realize_first_chord(degrees[0], key)]
+    for degree in degrees[1:]:
+        chords.append(connect(chords[-1], degree, key))
+    progression = Progression(key=key, chords=tuple(chords))
+    errors = [
+        v for v in check_progression(progression) if v.severity == Severity.ERROR
+    ]
+    if errors:
+        raise RuntimeError(f"Generated answer violates rules: {errors}")
+
+    worksheet, answer = [], []
+    for i, (degree, chord) in enumerate(zip(degrees, chords), start=1):
+        label = DEGREE_LABELS[degree]
+        pitches = list(chord.pitches())
+        worksheet.append(_measure(i, label, pitches if i == 1 else None, key))
+        answer.append(_measure(i, label, pitches, key))
+    return Exercise(
+        id=f"saetzchen-{key.lower()}-s{seed}-n{items}",
+        type="saetzchen",
+        title=f"Little phrase (Sätzchen) in {key} major",
+        instructions=(
+            "Realize the degree plan in four parts, starting from the given "
+            "chord. Root position, root doubled. Hold the common tone in the "
+            "same voice; move every other voice the shortest way. The phrase "
+            "begins and ends on I."
+        ),
+        key=key,
+        seed=seed,
+        params={
+            "items": items,
+            "degrees": degrees,
+            "progression_types": [
+                classify_root_progression(a, b)
+                for a, b in zip(degrees, degrees[1:])
+            ],
+        },
+        sources=[
+            SourceRef(pages="47-53", note="Übungen: kleine Sätzchen — beginnt und schließt mit der I. Stufe"),
+            SourceRef(pages="44", note="Gesetz des nächsten Weges"),
+        ],
+        worksheet_musicxml=_score(worksheet),
+        answer_musicxml=_score(answer),
+    )
+
+
+def _saetzchen_plan(rng: random.Random, items: int) -> list[int]:
+    """Degree plan: starts on 1, ends [4 or 5] -> 1, adjacent degrees always
+    share a common tone. Retries until the chain meets the close."""
+    for _ in range(200):
+        close = rng.choice([4, 5])
+        degrees = [1]
+        for _ in range(items - 3):
+            current = degrees[-1]
+            degrees.append(
+                rng.choice(
+                    [
+                        d
+                        for d in range(1, 7)
+                        if d != current and (d - current) % 7 in _COMMON_TONE_DIFFS
+                    ]
+                )
+            )
+        if degrees[-1] != close and (close - degrees[-1]) % 7 in _COMMON_TONE_DIFFS:
+            return degrees + [close, 1]
+    raise RuntimeError("Could not build a valid Sätzchen plan")
+
+
 GENERATORS = {
     "triad-spelling": triad_spelling,
     "chord-connection": chord_connection,
+    "saetzchen": saetzchen,
 }
