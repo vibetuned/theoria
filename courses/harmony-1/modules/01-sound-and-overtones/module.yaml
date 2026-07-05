@@ -1,0 +1,14 @@
+slug: 01-sound-and-overtones
+title: "Sound, the overtone series, consonance and dissonance"
+book:
+  chapters: ["III", "IV"]
+  pages: "14-23"
+
+lessons:
+  - id: overtones
+    scene: OvertoneSeries
+    content: content/en/overtones.md
+
+# The book has no pupil exercises before chapter IV's triad work; this module
+# is listening/concept only.
+exercises: []

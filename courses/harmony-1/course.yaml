@@ -13,8 +13,8 @@ book:
 modules:
   - slug: 01-sound-and-overtones
     title: "Sound, the overtone series, consonance and dissonance"
-    book: { chapters: ["III"], pages: "14-19" }
-    status: planned
+    book: { chapters: ["III", "IV"], pages: "14-23" }
+    status: in-progress
   - slug: 02-diatonic-triads
     title: "The major scale and its diatonic triads"
     book: { chapters: ["IV"], pages: "20-43" }
