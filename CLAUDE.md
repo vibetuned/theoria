@@ -47,3 +47,16 @@ Harmonielehre, 3rd ed. 1922 — public domain German source).
 - **Exercises**: `Generator.generate(params, rng_seed)` must be deterministic per seed.
   Checkers return structured `Violation` objects that reference rule ids and citations
   from `theoria.rules`.
+- **Worksheets are MusicXML, never PDF.** Exercise output is an artifact tree:
+  `artifacts/exercises/<type>/<id>/` containing `exercise.yaml` (params, seed,
+  source citations), `worksheet.musicxml`, `answer.musicxml`. Every example and
+  exercise carries source records (work, edition, pages).
+- **Scene divider comments** (required by the review plugin): every logical beat in
+  a scene's `construct()` starts with `# {[N]} Checkpoint: <description>`, numbered
+  sequentially from 1 within the scene. Never use ad-hoc divider comments.
+- **Early-chapter noteheads**: prefer SMuFL note-name noteheads (U+E150–E1AF,
+  letter inside the head — `NamedNotehead` in `theoria.notation.glyphs`) when a
+  lesson first introduces pitches; switch to plain noteheads once reading is assumed.
+- **Languages**: English is the authored source (i18n content dirs). Pierre
+  proofreads de/fr/es/en; any other target language is machine-translated. German
+  matters for verifying Schoenberg quotations against the 1922 original.

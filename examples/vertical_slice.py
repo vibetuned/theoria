@@ -32,10 +32,11 @@ TRIAD = (("C5", "root"), ("E5", "third"), ("G5", "fifth"))
 
 class VerticalSlice(Scene):
     def construct(self):
+        # {[1]} Checkpoint: title
         title = Text("The C major triad", font_size=40).to_edge(UP)
         self.play(Write(title))
 
-        # Tier 1: build the triad glyph by glyph on a staff
+        # {[2]} Checkpoint: build the triad glyph by glyph on a staff
         staff = Staff(width_ss=20)
         staff.shift(UP * 0.8 + LEFT * 4.5)
         self.play(Write(staff.lines))
@@ -53,7 +54,7 @@ class VerticalSlice(Scene):
         self.play(FadeIn(stem_for(noteheads[0], "up")), run_time=0.4)
         self.wait(0.5)
 
-        # Tier 2: the same triad living in an engraved I-IV-V-I progression
+        # {[3]} Checkpoint: the same triad living in an engraved I-IV-V-I progression
         score = EngravedScore(PROGRESSION.to_musicxml())
         score.set_width(8.0)
         # note: fragments keep raw SVG coordinates (far off-screen); move_to
@@ -62,7 +63,7 @@ class VerticalSlice(Scene):
         self.play(FadeIn(score))
         self.wait(0.5)
 
-        # Audio, with timemap-synchronized highlighting
+        # {[4]} Checkpoint: audio with timemap-synchronized highlighting
         wav = progression_to_wav(PROGRESSION, MEDIA_DIR / "audio" / "slice.wav")
         self.add_sound(str(wav))
         elapsed = 0.0

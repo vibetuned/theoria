@@ -69,6 +69,19 @@ class Notehead(SmuflGlyph):
         super().__init__(NOTEHEAD_BY_DURATION[duration], **kwargs)
 
 
+_NAMED_HEAD_SUFFIX = {"whole": "Whole", "half": "Half", "quarter": "Black"}
+
+
+class NamedNotehead(SmuflGlyph):
+    """Notehead with the note name inside (SMuFL U+E150–E1AF) — preferred when
+    a lesson first introduces pitches. `name` is a letter A–G or solfège
+    syllable (Do, Re, Mi, Fa, Sol, La, Ti/Si)."""
+
+    def __init__(self, name: str, duration: str = "quarter", **kwargs):
+        glyph = f"note{name.capitalize()}{_NAMED_HEAD_SUFFIX[duration]}"
+        super().__init__(glyph, **kwargs)
+
+
 def stem_for(
     notehead: SmuflGlyph,
     direction: str = "up",

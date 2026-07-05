@@ -1,0 +1,158 @@
+"""Seeded exercise generators (deterministic per seed).
+
+Following the book's order: spelling the diatonic triads (pp. 34–37), then
+connecting root-position triads with a common tone (pp. 43–47). Answer keys
+for connections are produced by the rule-validated realizer, and the full
+answer progression is re-checked at generation time — a generator that emits
+a rule-breaking answer raises instead of shipping it.
+"""
+
+from __future__ import annotations
+
+import random
+import re
+
+from music21 import chord as m21_chord
+from music21 import expressions
+from music21 import key as m21_key
+from music21 import meter, note, stream
+from music21.musicxml.m21ToXml import GeneralObjectExporter
+
+from theoria.core import Progression
+from theoria.core.pitches import semitones_between
+from theoria.exercises.model import Exercise, SourceRef
+from theoria.exercises.realize import DEGREE_LABELS, connect, realize_first_chord
+from theoria.rules import Severity, check_progression
+
+# degrees a third/fourth/fifth/sixth apart share at least one tone
+_COMMON_TONE_DIFFS = {2, 3, 4, 5}
+
+
+def _measure(number: int, label: str, pitches: list[str] | None, key: str) -> stream.Measure:
+    measure = stream.Measure(number=number)
+    if number == 1:
+        measure.append(m21_key.Key(key))
+        measure.append(meter.TimeSignature("4/4"))
+    measure.insert(0, expressions.TextExpression(label))
+    if pitches is None:
+        measure.append(note.Rest(quarterLength=4.0))
+    else:
+        measure.append(m21_chord.Chord(pitches, quarterLength=4.0))
+    return measure
+
+
+def _score(measures: list[stream.Measure]) -> str:
+    part = stream.Part()
+    for measure in measures:
+        part.append(measure)
+    score = stream.Score()
+    score.append(part)
+    xml = GeneralObjectExporter().parse(score).decode("utf-8")
+    return _stable_part_ids(xml)
+
+
+def _stable_part_ids(xml: str) -> str:
+    """music21 derives part ids from object identity (fresh every export);
+    rewrite them to P1, P2, ... so equal seeds give byte-identical MusicXML."""
+    ids = list(dict.fromkeys(re.findall(r'<score-part id="([^"]+)"', xml)))
+    for i, old in enumerate(ids, start=1):
+        xml = xml.replace(f'id="{old}"', f'id="P{i}"')
+    return xml
+
+
+def triad_spelling(key: str = "C", items: int = 8, seed: int = 1) -> Exercise:
+    """Spell the triad on a given scale degree, in root position."""
+    from theoria.exercises.realize import triad_tones
+
+    rng = random.Random(seed)
+    degrees = [rng.randint(1, 7) for _ in range(items)]
+    worksheet, answer = [], []
+    for i, degree in enumerate(degrees, start=1):
+        label = DEGREE_LABELS[degree]
+        (_, names) = triad_tones(degree, key)
+        # close position stacked upward from the root in octave 4
+        tones = list(names.values())
+        pitches = [f"{tones[0]}4"]
+        for tone in tones[1:]:
+            octave = 4
+            while semitones_between(pitches[-1], f"{tone}{octave}") <= 0:
+                octave += 1
+            pitches.append(f"{tone}{octave}")
+        worksheet.append(_measure(i, label, None, key))
+        answer.append(_measure(i, label, pitches, key))
+    return Exercise(
+        id=f"triad-spelling-{key.lower()}-s{seed}-n{items}",
+        type="triad-spelling",
+        title=f"Spell the diatonic triads in {key} major",
+        instructions=(
+            "For each scale degree shown, write the triad in root position "
+            "(root, third, fifth)."
+        ),
+        key=key,
+        seed=seed,
+        params={"items": items, "degrees": degrees},
+        sources=[
+            SourceRef(pages="34-37", note="Die leitereigenen Dreiklänge"),
+        ],
+        worksheet_musicxml=_score(worksheet),
+        answer_musicxml=_score(answer),
+    )
+
+
+def chord_connection(key: str = "C", items: int = 6, seed: int = 1) -> Exercise:
+    """Connect root-position triads sharing a common tone, four parts,
+    root doubled, following the law of the shortest way."""
+    rng = random.Random(seed)
+    degrees = [1]
+    while len(degrees) < items:
+        current = degrees[-1]
+        choices = [
+            d
+            for d in range(1, 7)  # VII is postponed in the book's order
+            if d != current and (d - current) % 7 in _COMMON_TONE_DIFFS
+        ]
+        degrees.append(rng.choice(choices))
+
+    chords = [realize_first_chord(degrees[0], key)]
+    for degree in degrees[1:]:
+        chords.append(connect(chords[-1], degree, key))
+
+    progression = Progression(key=key, chords=tuple(chords))
+    errors = [
+        v for v in check_progression(progression) if v.severity == Severity.ERROR
+    ]
+    if errors:
+        raise RuntimeError(f"Generated answer violates rules: {errors}")
+
+    worksheet, answer = [], []
+    for i, (degree, chord) in enumerate(zip(degrees, chords), start=1):
+        label = DEGREE_LABELS[degree]
+        pitches = list(chord.pitches())
+        worksheet.append(_measure(i, label, pitches if i == 1 else None, key))
+        answer.append(_measure(i, label, pitches, key))
+    return Exercise(
+        id=f"chord-connection-{key.lower()}-s{seed}-n{items}",
+        type="chord-connection",
+        title=f"Connect the triads in {key} major",
+        instructions=(
+            "Continue in four parts from the given chord. Root position, root "
+            "doubled. Hold the common tone in the same voice (harmonisches "
+            "Band); move every other voice the shortest way. No parallel "
+            "fifths or octaves."
+        ),
+        key=key,
+        seed=seed,
+        params={"items": items, "degrees": degrees},
+        sources=[
+            SourceRef(pages="43-47", note="Verbindung der leitereigenen Haupt- und Nebendreiklänge"),
+            SourceRef(pages="44", note="Gesetz des nächsten Weges"),
+        ],
+        worksheet_musicxml=_score(worksheet),
+        answer_musicxml=_score(answer),
+    )
+
+
+GENERATORS = {
+    "triad-spelling": triad_spelling,
+    "chord-connection": chord_connection,
+}

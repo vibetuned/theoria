@@ -49,3 +49,10 @@ def test_outline_extent_matches_metadata_bbox():
 
 def test_outline_nonempty():
     assert glyph_path_d("noteheadBlack").startswith("M")
+
+
+def test_note_name_notehead_outlines_exist():
+    """U+E150–E1AF letter noteheads (preferred in early chapters) all extract."""
+    for letter in "ABCDEFG":
+        for suffix in ("Whole", "Half", "Black"):
+            assert glyph_path_d(f"note{letter}{suffix}")

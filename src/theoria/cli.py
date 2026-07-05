@@ -28,6 +28,25 @@ def render(
 
 
 @app.command()
+def worksheet(
+    exercise_type: str = typer.Argument(help="triad-spelling | chord-connection"),
+    key: str = typer.Option("C", help="Major key, e.g. C, G, Bb"),
+    items: int = typer.Option(8),
+    seed: int = typer.Option(1, help="Same seed -> identical worksheet"),
+    out: str = typer.Option("artifacts", help="Artifact tree root"),
+) -> None:
+    """Generate a MusicXML worksheet + answer key artifact tree."""
+    from pathlib import Path
+
+    from theoria.exercises import GENERATORS
+
+    generator = GENERATORS[exercise_type]
+    exercise = generator(key=key, items=items, seed=seed)
+    path = exercise.save(Path(out))
+    typer.echo(path)
+
+
+@app.command()
 def version() -> None:
     from theoria import __version__
 
