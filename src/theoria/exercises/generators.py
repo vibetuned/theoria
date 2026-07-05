@@ -21,7 +21,12 @@ from music21.musicxml.m21ToXml import GeneralObjectExporter
 from theoria.core import Progression
 from theoria.core.pitches import semitones_between
 from theoria.exercises.model import Exercise, SourceRef
-from theoria.exercises.realize import DEGREE_LABELS, connect, realize_first_chord
+from theoria.exercises.realize import (
+    DEGREE_LABELS,
+    connect,
+    realize_first_chord,
+    realize_phrase,
+)
 from theoria.rules import Severity, check_progression, classify_root_progression
 
 # degrees a third/fourth/fifth/sixth apart share at least one tone
@@ -324,10 +329,60 @@ def fifth_kinship(key: str = "C", items: int = 6, seed: int = 1) -> Exercise:
     )
 
 
+def vii_resolution(key: str = "C", items: int = 2, seed: int = 1) -> Exercise:
+    """Phrases that pass through VII°: the diminished fifth must be prepared
+    (II or IV before it), resolved down by step into III, and never doubled.
+    `items` = number of phrases, each I–prep–VII–III–I."""
+    rng = random.Random(seed)
+    plans = [[1, rng.choice([2, 4]), 7, 3, 1] for _ in range(items)]
+
+    worksheet, answer = [], []
+    number = 1
+    all_degrees = []
+    for plan in plans:
+        chords = realize_phrase(plan, key)
+        progression = Progression(key=key, chords=tuple(chords))
+        errors = [
+            v for v in check_progression(progression) if v.severity == Severity.ERROR
+        ]
+        if errors:
+            raise RuntimeError(f"Generated answer violates rules: {errors}")
+        for i, (degree, chord) in enumerate(zip(plan, chords)):
+            label = DEGREE_LABELS[degree]
+            pitches = list(chord.pitches())
+            worksheet.append(
+                _measure(number, label, pitches if i == 0 else None, key)
+            )
+            answer.append(_measure(number, label, pitches, key))
+            number += 1
+        all_degrees.append(plan)
+    return Exercise(
+        id=f"vii-resolution-{key.lower()}-s{seed}-n{items}",
+        type="vii-resolution",
+        title=f"The seventh degree in {key} major",
+        instructions=(
+            "Realize each phrase in four parts from the given chord. In VII "
+            "the diminished fifth must already stand in the same voice in the "
+            "chord before (preparation), must fall by step into the next "
+            "chord (resolution), and is never doubled. Double the third of "
+            "VII, not its root."
+        ),
+        key=key,
+        seed=seed,
+        params={"items": items, "plans": all_degrees},
+        sources=[
+            SourceRef(pages="53-62", note="Die VII. Stufe: Vorbereitung und Auflösung der verminderten Quinte"),
+        ],
+        worksheet_musicxml=_score(worksheet),
+        answer_musicxml=_score(answer),
+    )
+
+
 GENERATORS = {
     "triad-spelling": triad_spelling,
     "chord-connection": chord_connection,
     "saetzchen": saetzchen,
     "overtone-spelling": overtone_spelling,
     "fifth-kinship": fifth_kinship,
+    "vii-resolution": vii_resolution,
 }

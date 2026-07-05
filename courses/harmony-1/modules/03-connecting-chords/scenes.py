@@ -26,40 +26,18 @@ from manimlib import (
 from theoria.audio import add_pitches_sound
 from theoria.core.pitches import diatonic_steps_from
 from theoria.notation.glyphs import Notehead
-from theoria.notation.staff import Staff
-
-SS = 0.28
-REFERENCE = {"bass": "G2", "treble": "E4"}
+from theoria.notation.staff import Staff, grand_staff, place_satb
 
 
 def _grand_staff(scene) -> dict[str, Staff]:
-    """Treble + bass staff pair, written to the scene."""
-    treble = Staff(width_ss=34, staff_space=SS)
-    treble.center()
-    treble.shift(UP * 1.6)
-    bass = Staff(width_ss=34, staff_space=SS)
-    bass.center()
-    bass.shift(DOWN * 0.2)
-    scene.play(Write(treble.lines), Write(bass.lines))
-    scene.play(Write(treble.clef("gClef")), Write(bass.clef("fClef")))
-    return {"treble": treble, "bass": bass}
+    """Shared grand staff, written to the scene."""
+    staves = grand_staff()
+    scene.play(Write(staves["treble"].lines), Write(staves["bass"].lines))
+    scene.play(Write(staves["treble"].clef("gClef")), Write(staves["bass"].clef("fClef")))
+    return staves
 
 
-def _place_satb(staves: dict[str, Staff], pitches: tuple, x_ss: float):
-    """Noteheads + ledger lines for an SATB chord at one x position.
-    `pitches` is ascending (bass, tenor, alto, soprano); by grand-staff
-    convention bass+tenor go on the bass staff, alto+soprano on the treble —
-    regardless of register. Returns ({pitch: head}, ledger VGroup)."""
-    heads, ledgers = {}, VGroup()
-    for voice_index, pitch in enumerate(pitches):
-        staff_name = "bass" if voice_index < 2 else "treble"
-        staff = staves[staff_name]
-        step = diatonic_steps_from(pitch, REFERENCE[staff_name])
-        ledgers.add(staff.ledger_lines(x_ss, step))
-        head = Notehead("half", staff_space=SS)
-        staff.place(head, x_ss, step)
-        heads[pitch] = head
-    return heads, ledgers
+_place_satb = place_satb
 
 
 class FourPartSetting(Scene):

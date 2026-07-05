@@ -26,7 +26,7 @@ modules:
   - slug: 04-seventh-degree
     title: "The seventh degree and first dissonance treatment"
     book: { chapters: ["IV"], pages: "53-62" }
-    status: planned
+    status: in-progress
   - slug: 05-inversions
     title: "Inversions: the sixth chord and the six-four chord"
     book: { chapters: ["IV"], pages: "62-99" }

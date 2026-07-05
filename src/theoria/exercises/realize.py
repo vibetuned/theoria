@@ -13,10 +13,10 @@ import itertools
 
 from music21 import roman
 
-from theoria.core import FourPartChord
+from theoria.core import FourPartChord, Progression
 from theoria.core.pitches import pitch_class, semitones_between
 from theoria.rules.model import Severity
-from theoria.rules.schoenberg import check_chord, check_connection
+from theoria.rules.schoenberg import check_chord, check_connection, check_dim5_treatment
 
 VOICE_RANGES = {
     "bass": ("E2", "C4"),
@@ -62,50 +62,109 @@ def _candidates(
     return result
 
 
-def _doubling_ok(pitches: dict[str, str], root: int, third: int, fifth: int) -> bool:
+def _doubling_ok(
+    pitches: dict[str, str], root: int, third: int, fifth: int, doubled: int
+) -> bool:
     counts = {root: 0, third: 0, fifth: 0}
     for pitch in pitches.values():
         klass = pitch_class(pitch)
         if klass not in counts:
             return False
         counts[klass] += 1
-    return counts == {root: 2, third: 1, fifth: 1}
+    expected = {pc: (2 if pc == doubled else 1) for pc in (root, third, fifth)}
+    return counts == expected
+
+
+_CENTERS = {"bass": "C3", "tenor": "E4", "alto": "G4", "soprano": "C5"}
 
 
 def realize_first_chord(degree: int, key: str) -> FourPartChord:
-    """A root-position, root-doubled voicing near standard SATB centers."""
-    centers = {"bass": "C3", "tenor": "E4", "alto": "G4", "soprano": "C5"}
-    return _search(degree, key, near=centers, max_leap=9, previous=None)
+    """A root-position voicing near standard SATB centers."""
+    return _ranked_voicings(degree, key, near=_CENTERS, max_leap=9, previous=None)[0]
 
 
 def connect(previous: FourPartChord, degree: int, key: str) -> FourPartChord:
-    """Connect to the triad on `degree`, shortest way, rule-validated."""
+    """Connect to the triad on `degree`, shortest way, rule-validated.
+    Greedy (no lookahead) — use `realize_phrase` for plans containing VII."""
     near = dict(zip(("bass", "tenor", "alto", "soprano"), previous.pitches()))
-    return _search(degree, key, near=near, max_leap=7, previous=previous)
+    return _ranked_voicings(degree, key, near=near, max_leap=7, previous=previous)[0]
 
 
-def _search(
+def realize_phrase(degrees: list[int], key: str, beam: int = 8) -> list[FourPartChord]:
+    """Realize a whole degree plan with backtracking.
+
+    Greedy chord-by-chord connection cannot handle dissonance treatment: the
+    voicing chosen for the chord *before* VII decides whether the diminished
+    fifth can be prepared and resolved at all. Here each step tries its best
+    `beam` voicings and backtracks when a completed VII context violates the
+    dim-5 rules.
+    """
+    if degrees and degrees[-1] == 7:
+        raise ValueError("A phrase cannot end on VII: the dissonance would be unresolved")
+
+    def dfs(chords: list[FourPartChord], index: int) -> list[FourPartChord] | None:
+        if index == len(degrees):
+            return chords
+        previous = chords[-1] if chords else None
+        near = (
+            dict(zip(("bass", "tenor", "alto", "soprano"), previous.pitches()))
+            if previous
+            else _CENTERS
+        )
+        try:
+            candidates = _ranked_voicings(
+                degrees[index], key, near, 7 if previous else 9, previous
+            )
+        except ValueError:
+            return None
+        for candidate in candidates[:beam]:
+            extended = chords + [candidate]
+            if index >= 1 and degrees[index - 1] == 7:
+                sub = Progression(key=key, chords=tuple(extended))
+                if any(
+                    v.severity == Severity.ERROR for v in check_dim5_treatment(sub)
+                ):
+                    continue
+            result = dfs(extended, index + 1)
+            if result is not None:
+                return result
+        return None
+
+    result = dfs([], 0)
+    if result is None:
+        raise ValueError(f"No rule-abiding realization for plan {degrees} in {key}")
+    return result
+
+
+def _ranked_voicings(
     degree: int,
     key: str,
     near: dict[str, str],
     max_leap: int,
     previous: FourPartChord | None,
-) -> FourPartChord:
+) -> list[FourPartChord]:
+    """All error-free voicings for one step, best (fewest warnings, least
+    motion) first. Raises if none exist."""
     (root, third, fifth), names = triad_tones(degree, key)
     chord_pcs = {root, third, fifth}
+    # the root is doubled — except on VII°, where doubling the root would
+    # double the leading tone; there the third is doubled (p. 57)
+    doubled = third if degree == 7 else root
     options = {
         "bass": _candidates({root}, names, "bass", near["bass"], max_leap + 5),
         "tenor": _candidates(chord_pcs, names, "tenor", near["tenor"], max_leap),
         "alto": _candidates(chord_pcs, names, "alto", near["alto"], max_leap),
         "soprano": _candidates(chord_pcs, names, "soprano", near["soprano"], max_leap),
     }
-    best: tuple[float, int] | None = None
-    best_chord: FourPartChord | None = None
+    scored: list[tuple[tuple[int, int], FourPartChord]] = []
     for bass, tenor, alto, soprano in itertools.product(
         options["bass"], options["tenor"], options["alto"], options["soprano"]
     ):
         pitches = {"bass": bass, "tenor": tenor, "alto": alto, "soprano": soprano}
-        if not _doubling_ok(pitches, root, third, fifth):
+        heights = [semitones_between("C0", p) for p in (bass, tenor, alto, soprano)]
+        if not all(a < b for a, b in zip(heights, heights[1:])):
+            continue  # strictly ascending: no crossing, no voice unisons
+        if not _doubling_ok(pitches, root, third, fifth, doubled):
             continue
         candidate = FourPartChord(
             soprano=soprano,
@@ -123,9 +182,8 @@ def _search(
         motion = sum(
             abs(semitones_between(near[voice], pitches[voice])) for voice in pitches
         )
-        score = (warnings, motion)
-        if best is None or score < best:
-            best, best_chord = score, candidate
-    if best_chord is None:
+        scored.append(((warnings, motion), candidate))
+    if not scored:
         raise ValueError(f"No rule-abiding voicing found for degree {degree} in {key}")
-    return best_chord
+    scored.sort(key=lambda item: item[0])
+    return [chord for _, chord in scored]

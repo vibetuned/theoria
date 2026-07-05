@@ -70,6 +70,17 @@ def add_sequence_sound(
     scene.add_sound(str(_cached_wav(events, qpm)))
 
 
+def add_chord_sequence_sound(
+    scene, chords: list[list[str]], chord_duration: float = 1.0, qpm: float = 60.0
+) -> None:
+    """Play a run of chords back-to-back (cached by content)."""
+    events = [
+        (i * chord_duration, tuple(chord), chord_duration)
+        for i, chord in enumerate(chords)
+    ]
+    scene.add_sound(str(_cached_wav(events, qpm)))
+
+
 def progression_to_wav(
     progression: Progression,
     wav_path: Path,

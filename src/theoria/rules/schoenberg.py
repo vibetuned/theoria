@@ -80,6 +80,33 @@ RULES: dict[str, Rule] = {
             severity=Severity.ERROR,
             citation=Citation(pages="37-43", note="Setzen der Akkorde (SATB order)."),
         ),
+        Rule(
+            rule_id="SCH-DIM5-PREP",
+            title="Diminished fifth of VII not prepared",
+            severity=Severity.ERROR,
+            citation=Citation(
+                pages="53-58",
+                note="Die verminderte Quinte wird vorzubereiten sein: the "
+                "dissonant tone must stand as a consonance in the same voice "
+                "in the preceding chord.",
+            ),
+        ),
+        Rule(
+            rule_id="SCH-DIM5-RES",
+            title="Diminished fifth of VII not resolved down by step",
+            severity=Severity.ERROR,
+            citation=Citation(
+                pages="53-58",
+                note="…und aufzulösen: the dissonance falls by step; the "
+                "normative resolution is VII–III (root a fourth up).",
+            ),
+        ),
+        Rule(
+            rule_id="SCH-DIM5-DBL",
+            title="Diminished fifth of VII doubled",
+            severity=Severity.ERROR,
+            citation=Citation(pages="53-58", note="The dissonance is never doubled."),
+        ),
     )
 }
 
@@ -198,6 +225,51 @@ def check_progression(progression: Progression) -> list[Violation]:
         violations += check_connection(
             progression.chords[i], progression.chords[i + 1], progression.key, i + 1
         )
+    violations += check_dim5_treatment(progression)
+    return violations
+
+
+def check_dim5_treatment(progression: Progression) -> list[Violation]:
+    """Treatment of the diminished fifth in VII (chords labeled "VII"):
+    prepared in the same voice, resolved down by step, never doubled."""
+    violations = []
+    tonic = progression.key[0].upper() + progression.key[1:]
+    dim5_pc = (pitch_class(tonic) + 5) % 12  # the subdominant tone
+    chords = progression.chords
+    for i, chord in enumerate(chords):
+        if chord.roman != "VII":
+            continue
+        pitches = dict(zip(VOICES, chord.pitches()))
+        carriers = [v for v in VOICES if pitch_class(pitches[v]) == dim5_pc]
+        if len(carriers) > 1:
+            violations.append(
+                _violation("SCH-DIM5-DBL", "The diminished fifth is doubled", i, carriers)
+            )
+        for voice in carriers:
+            tone = pitches[voice]
+            if i == 0 or dict(zip(VOICES, chords[i - 1].pitches()))[voice] != tone:
+                violations.append(
+                    _violation(
+                        "SCH-DIM5-PREP",
+                        f"{tone} in the {voice} enters unprepared",
+                        i,
+                        (voice,),
+                    )
+                )
+            next_tone = (
+                dict(zip(VOICES, chords[i + 1].pitches()))[voice]
+                if i + 1 < len(chords)
+                else None
+            )
+            if next_tone is None or not -2 <= semitones_between(tone, next_tone) <= -1:
+                violations.append(
+                    _violation(
+                        "SCH-DIM5-RES",
+                        f"{tone} in the {voice} does not fall by step",
+                        i,
+                        (voice,),
+                    )
+                )
     return violations
 
 

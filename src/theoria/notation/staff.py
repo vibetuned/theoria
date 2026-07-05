@@ -11,10 +11,12 @@ from __future__ import annotations
 import numpy as np
 from manimlib import ORIGIN, WHITE, Rectangle, VectorizedPoint, VGroup
 
-from theoria.notation.glyphs import DEFAULT_STAFF_SPACE, SmuflGlyph
+from theoria.core.pitches import diatonic_steps_from
+from theoria.notation.glyphs import DEFAULT_STAFF_SPACE, Notehead, SmuflGlyph
 from theoria.notation.smufl import engraving_defaults
 
 CLEF_STEPS = {"gClef": 2, "fClef": 6}  # reference line: G line / F line
+STAFF_REFERENCE = {"treble": "E4", "bass": "G2"}  # pitch of the bottom line
 
 
 class Staff(VGroup):
@@ -91,3 +93,39 @@ class Staff(VGroup):
             line.move_to(center)
             group.add(line)
         return group
+
+
+def grand_staff(
+    width_ss: float = 34.0,
+    staff_space: float = 0.28,
+    treble_y: float = 1.6,
+    bass_y: float = -0.2,
+) -> dict[str, Staff]:
+    """A treble+bass staff pair, centered horizontally, not yet on a scene.
+    Returns {"treble": Staff, "bass": Staff} (add clefs via .clef())."""
+    staves = {}
+    for name, y in (("treble", treble_y), ("bass", bass_y)):
+        staff = Staff(width_ss=width_ss, staff_space=staff_space)
+        staff.center()
+        staff.shift(np.array([0.0, y, 0.0]))
+        staves[name] = staff
+    return staves
+
+
+def place_satb(
+    staves: dict[str, Staff], pitches: tuple, x_ss: float, duration: str = "half"
+):
+    """Noteheads + ledger lines for an SATB chord at one x position.
+    `pitches` is ascending (bass, tenor, alto, soprano); grand-staff
+    convention: bass+tenor on the bass staff, alto+soprano on the treble,
+    regardless of register. Returns ({pitch: head}, ledger VGroup)."""
+    heads, ledgers = {}, VGroup()
+    for voice_index, pitch in enumerate(pitches):
+        staff_name = "bass" if voice_index < 2 else "treble"
+        staff = staves[staff_name]
+        step = diatonic_steps_from(pitch, STAFF_REFERENCE[staff_name])
+        ledgers.add(staff.ledger_lines(x_ss, step))
+        head = Notehead(duration, staff_space=staff.staff_space)
+        staff.place(head, x_ss, step)
+        heads[pitch] = head
+    return heads, ledgers

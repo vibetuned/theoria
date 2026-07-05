@@ -6,6 +6,7 @@ Render:
 
 from manimlib import BLUE_C, DOWN, UP, FadeIn, Scene, Text, VGroup, Write
 
+from theoria.audio import add_pitches_sound, add_sequence_sound
 from theoria.core.pitches import diatonic_steps_from
 from theoria.notation.glyphs import NamedNotehead
 from theoria.notation.staff import Staff
@@ -48,8 +49,9 @@ class DiatonicTriads(Scene):
             head = NamedNotehead(pitch[0], staff_space=staff.staff_space)
             staff.place(head, 5.0 + i * 3.4, step)
             scale_heads.append(head)
+        add_sequence_sound(self, list(SCALE), note_duration=0.5, qpm=60)
         self.play(
-            FadeIn(VGroup(*scale_heads), lag_ratio=0.15, scale=0.8), run_time=2.0
+            FadeIn(VGroup(*scale_heads), lag_ratio=0.15, scale=0.8), run_time=3.5
         )
         self.wait(0.5)
 
@@ -63,24 +65,25 @@ class DiatonicTriads(Scene):
         )
         for head, pitch in zip(demo, (first_third, first_fifth)):
             staff.place(head, 5.0, diatonic_steps_from(pitch))
+        add_pitches_sound(self, [SCALE[0], first_third, first_fifth], duration=1.5)
         self.play(FadeIn(demo, lag_ratio=0.4, scale=0.8))
-        self.wait(0.5)
+        self.wait(0.7)
 
-        # {[4]} Checkpoint: complete all seven triads with degree labels
-        rest = []
-        labels = []
+        # {[4]} Checkpoint: complete all seven triads with degree labels,
+        # sounding each one
         for i, pitch in enumerate(SCALE):
             third, fifth = _third_and_fifth(pitch)
+            group = VGroup()
             if i > 0:
                 for upper in (third, fifth):
                     head = NamedNotehead(
                         upper[0], staff_space=staff.staff_space, color=BLUE_C
                     )
                     staff.place(head, 5.0 + i * 3.4, diatonic_steps_from(upper))
-                    rest.append(head)
+                    group.add(head)
             label = Text(DEGREE_LABELS[i], font_size=26)
             label.move_to(staff.point_for(5.6 + i * 3.4, -6))
-            labels.append(label)
-        self.play(FadeIn(VGroup(*rest), lag_ratio=0.08, scale=0.8), run_time=2.0)
-        self.play(FadeIn(VGroup(*labels), lag_ratio=0.15))
+            group.add(label)
+            add_pitches_sound(self, [pitch, third, fifth], duration=0.9, qpm=90)
+            self.play(FadeIn(group, lag_ratio=0.2, scale=0.8), run_time=0.6)
         self.wait(1.5)
