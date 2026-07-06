@@ -16,10 +16,13 @@ falls by step, the leading tone rises, and nothing is doubled.
 ## Narration (video: DiminishedSeventh)
 
 1. Three minor thirds, stacked: the diminished seventh chord.
-2. Four tones, all equally spaced — it belongs to no key. A cosmopolitan:
-   at home nowhere, welcome everywhere.
-3. So it enters without preparation. But on leaving, every duty holds:
-   the seventh falls, the leading tone rises.
-4. In minor the same — G sharp below, F above, both pulled toward home.
-5. Remember its symmetry. When we travel farther around the circle, this
-   chord will be the vehicle.
+2. Listen to it — and look where it lives: not on the circle, but at its
+   very center. Four tones, all equally spaced — it belongs to no key.
+   A cosmopolitan: at home nowhere, welcome everywhere.
+3. From the center, four keys are equally near — a promise we will keep
+   when the journeys grow longer.
+4. In a key, it enters without preparation. But on leaving, every duty
+   holds: the seventh falls, the leading tone rises.
+5. In minor the same — G sharp below, F above, both pulled toward home.
+6. Remember the center of the circle. When we travel far, this chord is
+   the vehicle.

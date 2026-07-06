@@ -13,6 +13,7 @@ from manimlib import (
     ORANGE,
     RED,
     UP,
+    WHITE,
     YELLOW,
     Arrow,
     FadeIn,
@@ -23,8 +24,28 @@ from manimlib import (
     Write,
 )
 
+import numpy as np
+
 from theoria.audio import add_chord_sequence_sound, add_pitches_sound
 from theoria.notation.staff import grand_staff_for, place_satb
+
+MAJORS = ("C", "G", "D", "A", "E", "B", "F#/Gb", "Db", "Ab", "Eb", "Bb", "F")
+CIRCLE_CENTER = np.array([0.0, -0.5, 0.0])
+# the four keys one dim7 resolves into, a minor third apart on the ring
+DIM7_DOORS = (0, 3, 9, 6)  # C, A, Eb, F#/Gb
+
+
+def _ring(names, radius, font_size, center=CIRCLE_CENTER):
+    from manimlib import PI, TAU
+
+    ring = VGroup()
+    for i, name in enumerate(names):
+        angle = PI / 2 - i * TAU / 12
+        position = center + radius * np.array([np.cos(angle), np.sin(angle), 0.0])
+        label = Text(name, font_size=font_size)
+        label.move_to(position)
+        ring.add(label)
+    return ring
 
 
 def _grand(scene, n_slots):
@@ -145,36 +166,60 @@ DIM7_MINOR = (
 
 class DiminishedSeventh(Scene):
     def construct(self):
-        # {[1]} Checkpoint: title and the chord alone — equal thirds
+        # {[1]} Checkpoint: title
         title = Text("The diminished seventh", font_size=40).to_edge(UP)
         self.play(Write(title))
-        staves, xs = _grand(self, 9)
-        alone, alone_extras = place_satb(staves, ("B2", "D4", "F4", "A-4"), xs[4])
-        alone_label = Text("vii°7", font_size=22)
-        alone_label.move_to(staves["bass"].point_for(xs[4] + 0.7, -6))
+
+        # {[2]} Checkpoint: the sound at the circle's center
+        majors = _ring(MAJORS, 2.6, 28)
+        majors.set_color(GREY_B)
+        self.play(FadeIn(majors, lag_ratio=0.06), run_time=1.6)
+        vagrant_label = Text("B°7", font_size=40, color=ORANGE)
+        vagrant_label.move_to(CIRCLE_CENTER)
         add_pitches_sound(self, ["B2", "D4", "F4", "A-4"], duration=2.2)
-        self.play(
-            FadeIn(VGroup(alone_extras, *alone.values()), lag_ratio=0.2, scale=0.8),
-            FadeIn(alone_label),
-        )
+        self.play(FadeIn(vagrant_label, scale=0.7))
         vagrant = Text(
             "three minor thirds — at home nowhere, welcome everywhere",
             font_size=24,
             color=ORANGE,
         )
-        vagrant.next_to(staves["bass"].lines, DOWN, buff=1.2)
-        self.play(
-            *(head.animate.set_color(ORANGE) for head in alone.values()),
-            FadeIn(vagrant),
-        )
+        vagrant.to_edge(DOWN, buff=0.35)
+        self.play(FadeIn(vagrant))
         self.wait(1.5)
-        self.play(
-            FadeOut(VGroup(alone_extras, *alone.values())),
-            FadeOut(alone_label),
-            FadeOut(vagrant),
-        )
 
-        # {[2]} Checkpoint: in major — free entry, dutiful exit
+        # {[3]} Checkpoint: equally near to four keys — a promise
+        doors = VGroup(
+            *(
+                Arrow(
+                    vagrant_label.get_center(),
+                    majors[i].get_center(),
+                    buff=0.5,
+                    stroke_color=ORANGE,
+                )
+                for i in DIM7_DOORS
+            )
+        )
+        promise = Text(
+            "its equal thirds put it at the circle's center — four keys, equally near",
+            font_size=23,
+        )
+        promise.to_edge(DOWN, buff=0.35)
+        self.play(
+            *(majors[i].animate.set_color(WHITE) for i in DIM7_DOORS),
+            FadeIn(doors, lag_ratio=0.2),
+            FadeOut(vagrant),
+            FadeIn(promise),
+        )
+        self.wait(1.8)
+        self.play(
+            FadeOut(promise),
+            FadeOut(doors),
+            FadeOut(vagrant_label),
+            FadeOut(majors),
+        )
+        staves, xs = _grand(self, 9)
+
+        # {[4]} Checkpoint: in major — free entry, dutiful exit
         chords = {}
         for (label_text, pitches), x in zip(DIM7_MAJOR, xs[:4]):
             chords[x] = _chord(self, staves, pitches, x, label_text)
@@ -195,7 +240,7 @@ class DiminishedSeventh(Scene):
         )
         self.wait(1.4)
 
-        # {[3]} Checkpoint: in minor — the same vagrant
+        # {[5]} Checkpoint: in minor — the same vagrant
         self.play(FadeOut(major_caption))
         for (label_text, pitches), x in zip(DIM7_MINOR, xs[5:9]):
             chords[x] = _chord(self, staves, pitches, x, label_text)
@@ -216,7 +261,7 @@ class DiminishedSeventh(Scene):
         )
         self.wait(1.4)
 
-        # {[4]} Checkpoint: the promise — the vehicle for far journeys
+        # {[6]} Checkpoint: the promise — the vehicle for far journeys
         self.play(FadeOut(minor_caption))
         closing = Text(
             "remember its symmetry: when we travel far, this chord is the vehicle",
