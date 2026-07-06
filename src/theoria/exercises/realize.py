@@ -305,6 +305,7 @@ def _ranked_voicings(
     near: dict[str, str],
     max_leap: int,
     previous: FourPartChord | None,
+    fixed_soprano: str | None = None,
 ) -> list[FourPartChord]:
     """All error-free voicings for one step, best first (fewest warnings, then
     tone-profile preference, then least motion). Raises if none exist."""
@@ -370,18 +371,23 @@ def _ranked_voicings(
             label = _mark_seventh_quality(label, pcs)
         profiles = _count_profiles(degree, figure, pcs)
     return _score_voicings(
-        item, key, near, max_leap, previous, pcs, names, chord_pcs, bass_pc, label, profiles
+        item, key, near, max_leap, previous, pcs, names, chord_pcs, bass_pc, label, profiles, fixed_soprano
     )
 
 
 def _score_voicings(
-    item, key, near, max_leap, previous, pcs, names, chord_pcs, bass_pc, label, profiles
+    item, key, near, max_leap, previous, pcs, names, chord_pcs, bass_pc, label, profiles,
+    fixed_soprano=None,
 ) -> list[FourPartChord]:
     options = {
         "bass": _candidates({bass_pc}, names, "bass", near["bass"], max_leap + 5),
         "tenor": _candidates(chord_pcs, names, "tenor", near["tenor"], max_leap),
         "alto": _candidates(chord_pcs, names, "alto", near["alto"], max_leap),
-        "soprano": _candidates(chord_pcs, names, "soprano", near["soprano"], max_leap),
+        "soprano": (
+            [fixed_soprano]
+            if fixed_soprano is not None
+            else _candidates(chord_pcs, names, "soprano", near["soprano"], max_leap)
+        ),
     }
     scored: list[tuple[tuple[int, int, int], FourPartChord]] = []
     for bass, tenor, alto, soprano in itertools.product(
@@ -527,4 +533,69 @@ def realize_modulation(
     result = dfs([], 0)
     if result is None:
         raise ValueError(f"No rule-abiding realization for modulation {segments}")
+    return result
+
+
+def harmonize_melody(melody: list[str], key: str, beam: int = 6) -> list[FourPartChord]:
+    """Harmonize a given soprano line — the chorale procedure (ch. XVI):
+    for each melody tone the candidate degrees are those whose triad contains
+    it (root or fifth in the melody preferred over the third, as in chorale
+    melodies; VII left out); the last tone must close on the tonic. The
+    lower voices are searched under the FIXED soprano with all the usual
+    rules; the answer is one model harmonization."""
+    pcs_of_melody = [pitch_class(p) for p in melody]
+
+    def candidates(index: int) -> list[int]:
+        pc = pcs_of_melody[index]
+        found = []
+        for degree in range(1, 7):  # "die VII. wird hier wohl entfallen"
+            pcs, _names = chord_tones(degree, key)
+            if pc in pcs:
+                found.append((pcs.index(pc), degree))
+        found.sort(key=lambda t: t[0] == 1)  # third-in-melody last
+        degrees = [d for _, d in found]
+        if index == len(melody) - 1:
+            degrees = [d for d in degrees if d == 1]
+        elif index == len(melody) - 2:
+            # the close is worked out first, and authentic where possible
+            degrees.sort(key=lambda d: {5: 0, 4: 1, 2: 2}.get(d, 3))
+        elif index == 0:
+            # the opening establishes the key
+            degrees.sort(key=lambda d: d != 1)
+        return degrees
+
+    def dfs(chords: list[FourPartChord], index: int, prev_degree: int = 0):
+        if index == len(melody):
+            return chords
+        previous = chords[-1] if chords else None
+        near = (
+            dict(zip(("bass", "tenor", "alto", "soprano"), previous.pitches()))
+            if previous
+            else dict(_CENTERS, soprano=melody[0])
+        )
+        ordered = candidates(index)
+        # "keine Stufe wiederhole sich" (as far as possible): fresh degrees first
+        ordered = [d for d in ordered if d != prev_degree] + [
+            d for d in ordered if d == prev_degree
+        ]
+        for degree in ordered:
+            try:
+                voicings = _ranked_voicings(
+                    degree, key, near, 7 if previous else 9, previous,
+                    fixed_soprano=melody[index],
+                )
+            except ValueError:
+                continue
+            for candidate in voicings[:beam]:
+                extended = chords + [candidate]
+                if _partial_errors(extended, key):
+                    continue
+                result = dfs(extended, index + 1, degree)
+                if result is not None:
+                    return result
+        return None
+
+    result = dfs([], 0)
+    if result is None:
+        raise ValueError(f"No harmonization found for melody {melody} in {key}")
     return result

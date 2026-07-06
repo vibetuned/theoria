@@ -1287,6 +1287,92 @@ def modulation_stations(key: str = "C", items: int = 2, seed: int = 1) -> Exerci
     )
 
 
+def _chorale_measures(
+    melody: list[str],
+    chords: list | None,
+    labels: list[str],
+    key: str,
+) -> list[stream.Measure]:
+    """Chorale rhythm: one harmony per half note, two to a measure, fermata
+    on the close. chords=None writes the melody alone (the worksheet)."""
+    measures = []
+    for start in range(0, len(melody), 2):
+        measure = stream.Measure(number=start // 2 + 1)
+        if start == 0:
+            measure.append(m21_key.Key(key))
+            measure.append(meter.TimeSignature("4/4"))
+        for j in range(start, min(start + 2, len(melody))):
+            if chords is None:
+                element = note.Note(melody[j], quarterLength=2.0)
+            else:
+                element = m21_chord.Chord(list(chords[j].pitches()), quarterLength=2.0)
+            if j == len(melody) - 1:
+                element.expressions.append(expressions.Fermata())
+            measure.append(element)
+            measure.insert((j - start) * 2.0, expressions.TextExpression(labels[j]))
+        measures.append(measure)
+    return measures
+
+
+def chorale(key: str = "C", items: int = 8, seed: int = 1) -> Exercise:
+    """The book's first given-melody task (ch. XVI): a chorale-style melody,
+    one harmony per half note, fermata on the close. The pupil examines the
+    close first ('von hinten nach vorn'), then sets the lower voices. The
+    answer is ONE model harmonization — the book wants each melody set two
+    or three different ways."""
+    from theoria.exercises.realize import harmonize_melody
+
+    rng = random.Random(seed)
+    melody = model = None
+    for _ in range(80):
+        plan = _saetzchen_plan(rng, items)
+        try:
+            source = realize_phrase(plan, key)
+            candidate = [c.pitches()[3] for c in source]
+            if len(set(candidate)) < 4:
+                continue  # too static to pass for a chorale line
+            chords = harmonize_melody(candidate, key)
+        except ValueError:
+            continue
+        progression = Progression(key=key, chords=tuple(chords))
+        errors = [
+            v for v in check_progression(progression) if v.severity == Severity.ERROR
+        ]
+        if errors:
+            continue
+        melody, model = candidate, chords
+        break
+    if melody is None:
+        raise RuntimeError(f"No harmonizable chorale melody found (seed {seed})")
+    hidden = ["?"] * (len(melody) - 1) + [model[-1].roman]
+    return Exercise(
+        id=f"chorale-{key.lower()}-s{seed}-n{items}",
+        type="chorale",
+        title=f"Harmonize a chorale melody in {_key_name(key)}",
+        instructions=(
+            "The melody is given; write the three lower voices, one harmony "
+            "per half note. Work out the close first, then from back to "
+            "front. Guidelines: close on I; a melody tone is more often root "
+            "or fifth than third; let no degree repeat itself needlessly; "
+            "the answer is one model solution — yours may differ."
+        ),
+        key=key,
+        seed=seed,
+        params={
+            "items": items,
+            "melody": melody,
+            "model_degrees": [c.roman for c in model],
+        },
+        sources=[
+            SourceRef(pages="372-395", note="Choral-Harmonisierung"),
+        ],
+        worksheet_musicxml=_score(_chorale_measures(melody, None, hidden, key)),
+        answer_musicxml=_score(
+            _chorale_measures(melody, model, [c.roman for c in model], key)
+        ),
+    )
+
+
 GENERATORS = {
     "triad-spelling": triad_spelling,
     "chord-connection": chord_connection,
@@ -1315,4 +1401,5 @@ GENERATORS = {
     "augmented-sixth": augmented_sixth,
     "augmented-triad": augmented_triad,
     "modulation-stations": modulation_stations,
+    "chorale": chorale,
 }

@@ -71,7 +71,21 @@ modules:
     title: "Modulation III: to the 2nd, 5th and 6th circles — by way of stations"
     book: { chapters: ["XV"], pages: "342-371" }
     status: in-progress
-  - slug: 16-chorale-and-nonchord-tones
-    title: "Chorale harmonization and 'non-harmonic' tones"
-    book: { chapters: ["XVI", "XVII"], pages: "372-416" }  # later pages OCR-unverified
+  # Page ranges from module 16 on are aligned against the markdown extraction
+  # (book-extraction/output/harmonielehre); after p. 416 verify against the scan.
+  - slug: 16-chorale
+    title: "Chorale harmonization and the closes"
+    book: { chapters: ["XVI"], pages: "372-395" }
+    status: in-progress
+  - slug: 17-nonharmonic-tones
+    title: "'Non-harmonic' tones: suspensions, passing tones, anticipation; ninth chords"
+    book: { chapters: ["XVII", "XVIII"], pages: "396-443" }
+    status: planned
+  - slug: 18-schematics
+    title: "Additions and schematic presentations (alterations, all connections, schemata)"
+    book: { chapters: ["XIX"], pages: "445-480" }
+    status: planned
+  - slug: 19-whole-tone
+    title: "The whole-tone scale; five- and six-part chords; fourth chords"
+    book: { chapters: ["XX", "XXI", "XXII"], pages: "481-507" }
     status: planned
