@@ -779,6 +779,75 @@ def plan_design(key: str = "C", items: int = 8, seed: int = 1) -> Exercise:
     )
 
 
+# cadence templates per type: two body variants each
+_CADENCE_PLANS = {
+    "authentic-IV": [[1, 6, 4, 5, 1], [1, 3, 4, 5, 1]],
+    "authentic-ii": [[1, 4, 2, 5, 1], [1, 6, 2, 5, 1]],
+    "half": [[1, 6, 4, 5], [1, 4, 2, 5]],
+    "plagal": [[1, 5, 1, 4, 1], [1, 2, 5, 1, 4, 1]],
+    "full-64": [[1, 4, (1, "6/4"), 5, 1], [1, 6, (1, "6/4"), 5, 1]],
+}
+
+
+def cadences(key: str = "C", items: int = 3, seed: int = 1) -> Exercise:
+    """Write closes of a named type: authentic (through IV or ii), half,
+    plagal, or the full close with the cadential six-four."""
+    rng = random.Random(seed)
+    kinds = [rng.choice(sorted(_CADENCE_PLANS)) for _ in range(items)]
+    plans = [rng.choice(_CADENCE_PLANS[kind]) for kind in kinds]
+    exercise = _labelled_plan_exercise(
+        exercise_id=f"cadences-{key.lower()}-s{seed}-n{items}",
+        exercise_type="cadences",
+        title=f"Cadences in {_key_name(key)}",
+        instructions=(
+            "Realize each phrase; its close is named in the exercise data. "
+            "Authentic: V-I, approached through IV or ii. Half: the phrase "
+            "rests on V — a comma, not a period. Plagal: IV-I after the "
+            "authentic close. Full close: the cadential six-four announces V."
+        ),
+        key=key,
+        seed=seed,
+        params={
+            "items": items,
+            "cadence_types": kinds,
+            "plans": [
+                [list(p) if isinstance(p, tuple) else p for p in plan]
+                for plan in plans
+            ],
+        },
+        sources=[
+            SourceRef(pages="153-167", note="Schlüsse und Kadenzen"),
+            SourceRef(pages="174-177", note="Der 6/4-Akkord in der Kadenz"),
+        ],
+        plans=plans,
+    )
+    return exercise
+
+
+def freer_vii(key: str = "C", items: int = 2, seed: int = 1) -> Exercise:
+    """The freer treatment of vii°: in first inversion it passes between
+    two shapes of the tonic without the old preparation duties."""
+    return _template_exercise(
+        exercise_type="freer-vii",
+        title=f"The freer seventh degree in {_key_name(key)}",
+        instructions=(
+            "Realize each phrase. In first inversion, vii° needs no "
+            "preparation: it passes between I and I6 (the bass walks by "
+            "step), doubling its third. In root position, keep the old care."
+        ),
+        templates=[
+            [1, (7, "6"), (1, "6"), 4, 5, 1],
+            [1, (7, "6"), (1, "6"), 2, 5, 1],
+            [1, 4, (7, "6"), (1, "6"), 5, 1],
+        ],
+        pages="178-181",
+        note="Freiere Behandlung der VII. Stufe in Dur und Moll",
+        key=key,
+        items=items,
+        seed=seed,
+    )
+
+
 GENERATORS = {
     "triad-spelling": triad_spelling,
     "chord-connection": chord_connection,
@@ -794,4 +863,6 @@ GENERATORS = {
     "minor-scale-forms": minor_scale_forms,
     "no-band-connection": no_band_connection,
     "plan-design": plan_design,
+    "cadences": cadences,
+    "freer-vii": freer_vii,
 }

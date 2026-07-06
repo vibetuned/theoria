@@ -45,8 +45,8 @@ modules:
     status: in-progress
   - slug: 09-cadences
     title: "Closes and cadences; the deceptive cadence; the cadential six-four"
-    book: { chapters: ["VII"], pages: "153-177" }
-    status: planned
+    book: { chapters: ["VII", "VIII"], pages: "153-181" }
+    status: in-progress
   - slug: 10-modulation-1
     title: "Modulation I: the first circle of fifths"
     book: { chapters: ["IX"], pages: "182-212" }
