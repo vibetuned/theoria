@@ -34,7 +34,7 @@ modules:
   - slug: 06-seventh-chords
     title: "Seventh chords: preparation and resolution"
     book: { chapters: ["IV"], pages: "99-115" }
-    status: planned
+    status: in-progress
   - slug: 07-minor-mode
     title: "The minor mode and its turning points (Wendepunkte)"
     book: { chapters: ["V"], pages: "116-136" }

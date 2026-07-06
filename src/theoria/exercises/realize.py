@@ -11,21 +11,31 @@ from __future__ import annotations
 
 import itertools
 
-from music21 import roman
-
 from theoria.core import FourPartChord, Progression
+from theoria.core.harmony import DEGREE_LABELS, chord_tones
 from theoria.core.pitches import pitch_class, semitones_between
 from theoria.rules.model import Severity, Violation
 from theoria.rules.schoenberg import (
     check_chord,
     check_connection,
     check_dim5_treatment,
+    check_seventh_treatment,
     check_six_four,
 )
 
-# a plan item is a scale degree (root position) or (degree, inversion)
-PlanItem = "int | tuple[int, int]"
+# A plan item is a scale degree (root-position triad), (degree, inversion 0-2)
+# for triads, or (degree, figure) with a figure string:
+#   triads: "" / "6" / "6/4"     seventh chords: "7" / "6/5" / "4/3" / "2"
 INVERSION_SUFFIX = {0: "", 1: "6", 2: "6/4"}
+FIGURES = {
+    "": (False, 0),
+    "6": (False, 1),
+    "6/4": (False, 2),
+    "7": (True, 0),
+    "6/5": (True, 1),
+    "4/3": (True, 2),
+    "2": (True, 3),
+}
 
 VOICE_RANGES = {
     "bass": ("E2", "C4"),
@@ -34,21 +44,16 @@ VOICE_RANGES = {
     "soprano": ("C4", "G5"),
 }
 
-# music21 figures per degree in major (quality-correct); Schoenberg labels all
-# degrees with plain uppercase Roman numerals.
-MAJOR_FIGURES = {1: "I", 2: "ii", 3: "iii", 4: "IV", 5: "V", 6: "vi", 7: "viio"}
-DEGREE_LABELS = {1: "I", 2: "II", 3: "III", 4: "IV", 5: "V", 6: "VI", 7: "VII"}
-
 
 def triad_tones(degree: int, key: str) -> tuple[tuple[int, int, int], dict[int, str]]:
-    """((root, third, fifth) pitch classes, pc → correctly spelled name) of a
-    diatonic triad in a major key."""
-    rn = roman.RomanNumeral(MAJOR_FIGURES[degree], key)
-    tones = (rn.root(), rn.third, rn.fifth)
-    return (
-        (tones[0].pitchClass, tones[1].pitchClass, tones[2].pitchClass),
-        {p.pitchClass: p.name for p in tones},
-    )
+    """((root, third, fifth) pitch classes, pc → name). Kept as a thin wrapper
+    over `theoria.core.harmony.chord_tones`."""
+    return chord_tones(degree, key, seventh=False)
+
+
+def item_label(item) -> str:
+    degree, figure = _parse_item(item)
+    return DEGREE_LABELS[degree] + figure
 
 
 def _candidates(
@@ -71,24 +76,18 @@ def _candidates(
     return result
 
 
-def _doubling_ok(
-    pitches: dict[str, str], root: int, third: int, fifth: int, doubled: int
-) -> bool:
-    counts = {root: 0, third: 0, fifth: 0}
-    for pitch in pitches.values():
-        klass = pitch_class(pitch)
-        if klass not in counts:
-            return False
-        counts[klass] += 1
-    expected = {pc: (2 if pc == doubled else 1) for pc in (root, third, fifth)}
-    return counts == expected
-
-
 _CENTERS = {"bass": "C3", "tenor": "E4", "alto": "G4", "soprano": "C5"}
 
 
-def _parse_item(item) -> tuple[int, int]:
-    return (item, 0) if isinstance(item, int) else (item[0], item[1])
+def _parse_item(item) -> tuple[int, str]:
+    """Normalize a plan item to (degree, figure string)."""
+    if isinstance(item, int):
+        return (item, "")
+    degree, second = item
+    figure = INVERSION_SUFFIX[second] if isinstance(second, int) else second
+    if figure not in FIGURES:
+        raise ValueError(f"Unknown figure {figure!r}")
+    return (degree, figure)
 
 
 def realize_first_chord(degree: int, key: str) -> FourPartChord:
@@ -115,11 +114,13 @@ def realize_phrase(plan: list, key: str, beam: int = 8) -> list[FourPartChord]:
     dim-5 or six-four rules.
     """
     if plan:
-        last_degree, last_inversion = _parse_item(plan[-1])
+        last_degree, last_figure = _parse_item(plan[-1])
         if last_degree == 7:
             raise ValueError("A phrase cannot end on VII: the dissonance would be unresolved")
-        if last_inversion == 2:
+        if last_figure == "6/4":
             raise ValueError("A phrase cannot end on a six-four: its bass must carry on")
+        if FIGURES[last_figure][0]:
+            raise ValueError("A phrase cannot end on a seventh chord: the seventh must fall")
 
     def dfs(chords: list[FourPartChord], index: int) -> list[FourPartChord] | None:
         if index == len(plan):
@@ -153,35 +154,52 @@ def realize_phrase(plan: list, key: str, beam: int = 8) -> list[FourPartChord]:
 
 # violations at the last chord that only exist because its successor has not
 # been chosen yet — exempt during the incremental search
-_NEEDS_SUCCESSOR = ("SCH-DIM5-RES", "SCH-64-NEXT")
+_NEEDS_SUCCESSOR = ("SCH-DIM5-RES", "SCH-64-NEXT", "SCH-7-RES")
 
 
 def _partial_errors(chords: list[FourPartChord], key: str) -> list[Violation]:
     sub = Progression(key=key, chords=tuple(chords))
     last = len(chords) - 1
+    checks = (
+        check_dim5_treatment(sub) + check_six_four(sub) + check_seventh_treatment(sub)
+    )
     return [
         v
-        for v in check_dim5_treatment(sub) + check_six_four(sub)
+        for v in checks
         if v.severity == Severity.ERROR
         and not (v.chord_index == last and v.rule_id in _NEEDS_SUCCESSOR)
     ]
 
 
-def _doubling_preferences(degree: int, inversion: int, root: int, third: int, fifth: int) -> list[int]:
-    """Which tone to double, in order of preference.
+def _count_profiles(degree: int, figure: str, pcs: tuple) -> list[dict[int, int]]:
+    """Allowed tone-count profiles, in order of preference.
 
-    Root position: the root (VII°: the third — its root is the leading tone).
-    Sixth chord: root, then fifth — not the bass tone (the third), which
-    Schoenberg calls superfluous to double (p. 66ff).
-    Six-four: the bass tone (the fifth), per the convention (p. 92ff).
+    Triads carry a doubling: root position doubles the root (VII°: the third,
+    its root being the leading tone); sixth chords double root then fifth,
+    never the bass tone (p. 66ff); the six-four doubles its bass (p. 92ff).
+    Seventh chords are complete (all four tones); in root position the
+    fifth may be omitted with the root doubled — the shape that makes chains
+    of sevenths possible (pp. 113-115).
     """
+    if len(pcs) == 4:
+        root, third, fifth, seventh = pcs
+        profiles = [{root: 1, third: 1, fifth: 1, seventh: 1}]
+        if figure == "7":
+            profiles.append({root: 2, third: 1, fifth: 0, seventh: 1})
+        return profiles
+    root, third, fifth = pcs
     if degree == 7:
-        return [third]
-    if inversion == 1:
-        return [root, fifth]
-    if inversion == 2:
-        return [fifth]
-    return [root]
+        doubled_options = [third]
+    elif figure == "6":
+        doubled_options = [root, fifth]
+    elif figure == "6/4":
+        doubled_options = [fifth]
+    else:
+        doubled_options = [root]
+    return [
+        {pc: (2 if pc == doubled else 1) for pc in (root, third, fifth)}
+        for doubled in doubled_options
+    ]
 
 
 def _ranked_voicings(
@@ -191,14 +209,15 @@ def _ranked_voicings(
     max_leap: int,
     previous: FourPartChord | None,
 ) -> list[FourPartChord]:
-    """All error-free voicings for one step, best first (doubling preference,
-    then fewest warnings, then least motion). Raises if none exist."""
-    degree, inversion = _parse_item(item)
-    (root, third, fifth), names = triad_tones(degree, key)
-    chord_pcs = {root, third, fifth}
-    bass_pc = (root, third, fifth)[inversion]
-    label = DEGREE_LABELS[degree] + INVERSION_SUFFIX[inversion]
-    preferences = _doubling_preferences(degree, inversion, root, third, fifth)
+    """All error-free voicings for one step, best first (fewest warnings, then
+    tone-profile preference, then least motion). Raises if none exist."""
+    degree, figure = _parse_item(item)
+    seventh, bass_index = FIGURES[figure]
+    pcs, names = chord_tones(degree, key, seventh=seventh)
+    chord_pcs = set(pcs)
+    bass_pc = pcs[bass_index]
+    label = DEGREE_LABELS[degree] + figure
+    profiles = _count_profiles(degree, figure, pcs)
     options = {
         "bass": _candidates({bass_pc}, names, "bass", near["bass"], max_leap + 5),
         "tenor": _candidates(chord_pcs, names, "tenor", near["tenor"], max_leap),
@@ -213,12 +232,18 @@ def _ranked_voicings(
         heights = [semitones_between("C0", p) for p in (bass, tenor, alto, soprano)]
         if not all(a < b for a, b in zip(heights, heights[1:])):
             continue  # strictly ascending: no crossing, no voice unisons
+        counts: dict[int, int] = {pc: 0 for pc in pcs}
+        foreign_tone = False
+        for pitch in pitches.values():
+            klass = pitch_class(pitch)
+            if klass not in counts:
+                foreign_tone = True
+                break
+            counts[klass] += 1
+        if foreign_tone:
+            continue
         preference_rank = next(
-            (
-                rank
-                for rank, doubled in enumerate(preferences)
-                if _doubling_ok(pitches, root, third, fifth, doubled)
-            ),
+            (rank for rank, profile in enumerate(profiles) if counts == profile),
             None,
         )
         if preference_rank is None:

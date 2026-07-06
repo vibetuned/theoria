@@ -10,8 +10,31 @@ from dataclasses import dataclass, field
 
 from music21 import chord as m21_chord
 from music21 import key as m21_key
-from music21 import meter, stream, tempo
+from music21 import meter, roman, stream, tempo
 from music21.musicxml.m21ToXml import GeneralObjectExporter
+
+# music21 figures per degree in major (quality-correct); Schoenberg labels all
+# degrees with plain uppercase Roman numerals.
+MAJOR_FIGURES = {1: "I", 2: "ii", 3: "iii", 4: "IV", 5: "V", 6: "vi", 7: "viio"}
+DEGREE_LABELS = {1: "I", 2: "II", 3: "III", 4: "IV", 5: "V", 6: "VI", 7: "VII"}
+
+
+def chord_tones(
+    degree: int, key: str, seventh: bool = False
+) -> tuple[tuple[int, ...], dict[int, str]]:
+    """(pitch classes low-to-high from the root, pc → correctly spelled name)
+    of a diatonic triad or seventh chord in a major key."""
+    if seventh and degree == 7:
+        raise ValueError("Seventh chords on VII are postponed (freer treatment)")
+    figure = MAJOR_FIGURES[degree] + ("7" if seventh else "")
+    rn = roman.RomanNumeral(figure, key)
+    tones = [rn.root(), rn.third, rn.fifth]
+    if seventh:
+        tones.append(rn.seventh)
+    return (
+        tuple(t.pitchClass for t in tones),
+        {t.pitchClass: t.name for t in tones},
+    )
 
 
 @dataclass(frozen=True)

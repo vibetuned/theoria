@@ -392,7 +392,7 @@ def _labelled_plan_exercise(
 ) -> Exercise:
     """Shared shape for phrase exercises: realize each plan, validate, give
     the first chord of each phrase in the worksheet."""
-    from theoria.exercises.realize import INVERSION_SUFFIX, _parse_item
+    from theoria.exercises.realize import item_label
 
     worksheet, answer = [], []
     number = 1
@@ -405,8 +405,7 @@ def _labelled_plan_exercise(
         if errors:
             raise RuntimeError(f"Generated answer violates rules: {errors}")
         for i, (item, chord) in enumerate(zip(plan, chords)):
-            degree, inversion = _parse_item(item)
-            label = DEGREE_LABELS[degree] + INVERSION_SUFFIX[inversion]
+            label = item_label(item)
             pitches = list(chord.pitches())
             worksheet.append(_measure(number, label, pitches if i == 0 else None, key))
             answer.append(_measure(number, label, pitches, key))
@@ -493,6 +492,114 @@ def cadential_six_four(key: str = "C", items: int = 2, seed: int = 1) -> Exercis
     )
 
 
+def _template_exercise(
+    *,
+    exercise_type: str,
+    title: str,
+    instructions: str,
+    templates: list[list],
+    pages: str,
+    note: str,
+    key: str,
+    items: int,
+    seed: int,
+) -> Exercise:
+    rng = random.Random(seed)
+    plans = [rng.choice(templates) for _ in range(items)]
+    return _labelled_plan_exercise(
+        exercise_id=f"{exercise_type}-{key.lower()}-s{seed}-n{items}",
+        exercise_type=exercise_type,
+        title=title,
+        instructions=instructions,
+        key=key,
+        seed=seed,
+        params={
+            "items": items,
+            "plans": [
+                [list(p) if isinstance(p, tuple) else p for p in plan]
+                for plan in plans
+            ],
+        },
+        sources=[SourceRef(pages=pages, note=note)],
+        plans=plans,
+    )
+
+
+def seventh_resolution(key: str = "C", items: int = 2, seed: int = 1) -> Exercise:
+    """Root-position seventh chords: prepared, resolved down by step, root
+    a fourth upward."""
+    return _template_exercise(
+        exercise_type="seventh-resolution",
+        title=f"Seventh chords in {key} major",
+        instructions=(
+            "Realize each phrase in four parts from the given chord. The "
+            "seventh must already stand in the same voice in the chord before "
+            "(preparation) and falls by step in the chord after (resolution); "
+            "the root moves a fourth upward."
+        ),
+        templates=[
+            [1, (2, "7"), 5, 1],
+            [1, 4, (5, "7"), 1],
+            [1, 6, (2, "7"), 5, 1],
+            [1, 2, (5, "7"), 1],
+        ],
+        pages="99-110",
+        note="Septakkorde: Vorbereitung und Auflösung",
+        key=key,
+        items=items,
+        seed=seed,
+    )
+
+
+def seventh_inversions(key: str = "C", items: int = 2, seed: int = 1) -> Exercise:
+    """Inverted seventh chords (6/5, 4/3, 2); in the 2-chord the bass itself
+    is the dissonance and falls to give a sixth chord."""
+    return _template_exercise(
+        exercise_type="seventh-inversions",
+        title=f"Inversions of the seventh chord in {key} major",
+        instructions=(
+            "Realize each phrase. The seventh keeps its duties in every "
+            "position; in the 2-chord it lies in the bass, so the BASS falls "
+            "by step and the next chord is a sixth chord."
+        ),
+        templates=[
+            [1, (2, "6/5"), 5, 1],
+            [1, 4, (5, "4/3"), 1],
+            [1, 4, (5, "2"), (1, "6"), 5, 1],
+            [1, (2, "6/5"), (5, "7"), 1],
+        ],
+        pages="110-112",
+        note="Umkehrungen der Septakkorde",
+        key=key,
+        items=items,
+        seed=seed,
+    )
+
+
+def seventh_chains(key: str = "C", items: int = 2, seed: int = 1) -> Exercise:
+    """Chains of seventh chords a fourth apart: each resolution prepares the
+    next seventh — the chain feeds itself."""
+    return _template_exercise(
+        exercise_type="seventh-chains",
+        title=f"Chains of seventh chords in {key} major",
+        instructions=(
+            "Realize each phrase. In a chain of sevenths the falling seventh "
+            "of one chord becomes preparation for the next; where the voices "
+            "would deadlock, omit the fifth and double the root."
+        ),
+        templates=[
+            [1, (2, "7"), (5, "7"), 1],
+            [1, (6, "7"), (2, "7"), (5, "7"), 1],
+            [1, 4, (2, "7"), (5, "7"), 1],
+        ],
+        pages="113-115",
+        note="Verbindung von Septakkorden untereinander",
+        key=key,
+        items=items,
+        seed=seed,
+    )
+
+
 GENERATORS = {
     "triad-spelling": triad_spelling,
     "chord-connection": chord_connection,
@@ -502,4 +609,7 @@ GENERATORS = {
     "vii-resolution": vii_resolution,
     "sixth-chords": sixth_chords,
     "cadential-six-four": cadential_six_four,
+    "seventh-resolution": seventh_resolution,
+    "seventh-inversions": seventh_inversions,
+    "seventh-chains": seventh_chains,
 }

@@ -8,11 +8,13 @@ so those produce warnings, not errors.
 
 from __future__ import annotations
 
-from music21 import interval as m21_interval
+import re
+
 from music21 import note as m21_note
 from music21 import voiceLeading
 
 from theoria.core import FourPartChord, Progression
+from theoria.core.harmony import chord_tones
 from theoria.core.pitches import pitch_class, semitones_between
 from theoria.rules.model import Citation, Rule, Severity, Violation
 
@@ -136,8 +138,46 @@ RULES: dict[str, Rule] = {
                 "the next chord keeps the same bass tone — I 6/4 goes to V.",
             ),
         ),
+        Rule(
+            rule_id="SCH-7-PREP",
+            title="Seventh not prepared",
+            severity=Severity.ERROR,
+            citation=Citation(
+                pages="99-115",
+                note="Der dissonierende Ton soll in dem vorhergehenden Akkord "
+                "Konsonanz gewesen sein — the seventh stands in the same voice "
+                "in the chord before.",
+            ),
+        ),
+        Rule(
+            rule_id="SCH-7-RES",
+            title="Seventh not resolved down by step",
+            severity=Severity.ERROR,
+            citation=Citation(
+                pages="99-115",
+                note="The seventh falls by step; the model resolution takes "
+                "the root a fourth upward.",
+            ),
+        ),
+        Rule(
+            rule_id="SCH-7-DBL",
+            title="Seventh doubled",
+            severity=Severity.ERROR,
+            citation=Citation(pages="99-115", note="The dissonance is never doubled."),
+        ),
     )
 }
+
+_ROMAN_TO_DEGREE = {"I": 1, "II": 2, "III": 3, "IV": 4, "V": 5, "VI": 6, "VII": 7}
+_ROMAN_PATTERN = re.compile(r"^([IV]+)(7|6/5|6/4|4/3|6|2)?$")
+_SEVENTH_FIGURES = ("7", "6/5", "4/3", "2")
+
+
+def _roman_parts(label: str | None) -> tuple[int, str] | None:
+    match = _ROMAN_PATTERN.match(label or "")
+    if not match or match.group(1) not in _ROMAN_TO_DEGREE:
+        return None
+    return _ROMAN_TO_DEGREE[match.group(1)], match.group(2) or ""
 
 
 def _violation(rule_id: str, message: str, chord_index: int, voices=()) -> Violation:
@@ -256,6 +296,54 @@ def check_progression(progression: Progression) -> list[Violation]:
         )
     violations += check_dim5_treatment(progression)
     violations += check_six_four(progression)
+    violations += check_seventh_treatment(progression)
+    return violations
+
+
+def check_seventh_treatment(progression: Progression) -> list[Violation]:
+    """Treatment of the seventh in seventh chords (labels with 7/6-5/4-3/2
+    figures): prepared in the same voice, resolved down by step, never
+    doubled."""
+    violations = []
+    chords = progression.chords
+    for i, chord in enumerate(chords):
+        parts = _roman_parts(chord.roman)
+        if parts is None or parts[1] not in _SEVENTH_FIGURES:
+            continue
+        degree, _ = parts
+        pcs, _names = chord_tones(degree, progression.key, seventh=True)
+        seventh_pc = pcs[3]
+        pitches = dict(zip(VOICES, chord.pitches()))
+        carriers = [v for v in VOICES if pitch_class(pitches[v]) == seventh_pc]
+        if len(carriers) > 1:
+            violations.append(
+                _violation("SCH-7-DBL", "The seventh is doubled", i, carriers)
+            )
+        for voice in carriers:
+            tone = pitches[voice]
+            if i == 0 or dict(zip(VOICES, chords[i - 1].pitches()))[voice] != tone:
+                violations.append(
+                    _violation(
+                        "SCH-7-PREP",
+                        f"{tone} in the {voice} enters unprepared",
+                        i,
+                        (voice,),
+                    )
+                )
+            next_tone = (
+                dict(zip(VOICES, chords[i + 1].pitches()))[voice]
+                if i + 1 < len(chords)
+                else None
+            )
+            if next_tone is None or not -2 <= semitones_between(tone, next_tone) <= -1:
+                violations.append(
+                    _violation(
+                        "SCH-7-RES",
+                        f"{tone} in the {voice} does not fall by step",
+                        i,
+                        (voice,),
+                    )
+                )
     return violations
 
 
