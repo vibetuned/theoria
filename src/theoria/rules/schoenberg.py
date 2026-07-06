@@ -14,7 +14,7 @@ from music21 import note as m21_note
 from music21 import voiceLeading
 
 from theoria.core import FourPartChord, Progression
-from theoria.core.harmony import chord_tones, is_minor
+from theoria.core.harmony import chord_tones, is_minor, secondary_dominant_tones
 from theoria.core.pitches import pitch_class, semitones_between
 from theoria.rules.model import Citation, Rule, Severity, Violation
 
@@ -195,6 +195,37 @@ RULES: dict[str, Rule] = {
             ),
         ),
         Rule(
+            rule_id="SCH-SECDOM-RES",
+            title="Secondary dominant not resolved to its target",
+            severity=Severity.ERROR,
+            citation=Citation(
+                pages="213-232",
+                note="Nebendominanten stand where the diatonic degree could "
+                "stand (p. 232) and resolve to it; deceptive resolutions are "
+                "used sparingly and postponed here.",
+            ),
+        ),
+        Rule(
+            rule_id="SCH-SECDOM-LT",
+            title="Artificial leading tone does not rise",
+            severity=Severity.ERROR,
+            citation=Citation(
+                pages="213-232",
+                note="The chromatic third of a secondary dominant is an "
+                "artificial leading tone: it rises by semitone to the "
+                "target's root.",
+            ),
+        ),
+        Rule(
+            rule_id="SCH-SECDOM-7",
+            title="Seventh of a secondary dominant does not fall",
+            severity=Severity.ERROR,
+            citation=Citation(
+                pages="213-232",
+                note="The seventh keeps its duty: it falls by step.",
+            ),
+        ),
+        Rule(
             rule_id="SCH-CONTRARY",
             title="No-common-tone connection without contrary motion",
             severity=Severity.ERROR,
@@ -364,6 +395,79 @@ def check_progression(progression: Progression) -> list[Violation]:
     violations += check_six_four(progression)
     violations += check_seventh_treatment(progression)
     violations += check_wendepunkte(progression)
+    violations += check_secondary_dominants(progression)
+    return violations
+
+
+_SECONDARY_PATTERN = re.compile(r"^V(7)?/(.+)$")
+
+
+def check_secondary_dominants(progression: Progression) -> list[Violation]:
+    """Treatment of secondary dominants (labels V/x, V7/x): resolve to the
+    target degree, the artificial leading tone rises by semitone, the
+    seventh (if present) falls by step."""
+    violations = []
+    chords = progression.chords
+    for i, chord in enumerate(chords):
+        match = _SECONDARY_PATTERN.match(chord.roman or "")
+        if not match:
+            continue
+        target_parts = _roman_parts(match.group(2))
+        if target_parts is None:
+            continue
+        target_degree, _ = target_parts
+        has_seventh = match.group(1) == "7"
+        pcs, _names = secondary_dominant_tones(
+            target_degree, progression.key, seventh=has_seventh
+        )
+        pitches = dict(zip(VOICES, chord.pitches()))
+        following = (
+            dict(zip(VOICES, chords[i + 1].pitches())) if i + 1 < len(chords) else None
+        )
+        # resolution: the next chord stands on the target degree
+        next_label = chords[i + 1].roman if i + 1 < len(chords) else None
+        next_parts = _roman_parts(next_label) if next_label else None
+        if next_parts is None or next_parts[0] != target_degree:
+            violations.append(
+                _violation(
+                    "SCH-SECDOM-RES",
+                    f"{chord.roman} does not resolve to its target degree",
+                    i,
+                )
+            )
+        # the artificial leading tone rises by semitone
+        leading_pc = pcs[1]
+        for voice in VOICES:
+            if pitch_class(pitches[voice]) != leading_pc:
+                continue
+            if following is None or semitones_between(
+                pitches[voice], following[voice]
+            ) != 1:
+                violations.append(
+                    _violation(
+                        "SCH-SECDOM-LT",
+                        f"{pitches[voice]} in the {voice} must rise by semitone",
+                        i,
+                        (voice,),
+                    )
+                )
+        # the seventh falls by step
+        if has_seventh:
+            seventh_pc = pcs[3]
+            for voice in VOICES:
+                if pitch_class(pitches[voice]) != seventh_pc:
+                    continue
+                if following is None or not (
+                    -2 <= semitones_between(pitches[voice], following[voice]) <= -1
+                ):
+                    violations.append(
+                        _violation(
+                            "SCH-SECDOM-7",
+                            f"{pitches[voice]} in the {voice} does not fall by step",
+                            i,
+                            (voice,),
+                        )
+                    )
     return violations
 
 
@@ -441,6 +545,7 @@ def check_seventh_treatment(progression: Progression) -> list[Violation]:
         degree, _ = parts
         pcs, _names = chord_tones(degree, progression.key, seventh=True)
         seventh_pc = pcs[3]
+        enters_free = degree == 7  # the fully diminished vii°7 is a vagrant
         pitches = dict(zip(VOICES, chord.pitches()))
         carriers = [v for v in VOICES if pitch_class(pitches[v]) == seventh_pc]
         if len(carriers) > 1:
@@ -449,7 +554,9 @@ def check_seventh_treatment(progression: Progression) -> list[Violation]:
             )
         for voice in carriers:
             tone = pitches[voice]
-            if i == 0 or dict(zip(VOICES, chords[i - 1].pitches()))[voice] != tone:
+            if not enters_free and (
+                i == 0 or dict(zip(VOICES, chords[i - 1].pitches()))[voice] != tone
+            ):
                 violations.append(
                     _violation(
                         "SCH-7-PREP",

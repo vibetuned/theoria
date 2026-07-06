@@ -18,8 +18,8 @@ from music21.musicxml.m21ToXml import GeneralObjectExporter
 # V and VII carry the raised leading tone.
 MAJOR_FIGURES = {1: "I", 2: "ii", 3: "iii", 4: "IV", 5: "V", 6: "vi", 7: "viio"}
 MINOR_FIGURES = {1: "i", 2: "iio", 3: "III", 4: "iv", 5: "V", 6: "VI", 7: "viio"}
-MAJOR_SEVENTH_FIGURES = {1: "I7", 2: "ii7", 3: "iii7", 4: "IV7", 5: "V7", 6: "vi7"}
-MINOR_SEVENTH_FIGURES = {1: "i7", 2: "iiø7", 3: "III7", 4: "iv7", 5: "V7", 6: "VI7"}
+MAJOR_SEVENTH_FIGURES = {1: "I7", 2: "ii7", 3: "iii7", 4: "IV7", 5: "V7", 6: "vi7", 7: "viio7"}
+MINOR_SEVENTH_FIGURES = {1: "i7", 2: "iiø7", 3: "III7", 4: "iv7", 5: "V7", 6: "VI7", 7: "viio7"}
 # display labels use the modern case convention: case shows quality, ° marks
 # the diminished triads (Schoenberg's own all-uppercase labels are historic)
 MAJOR_LABELS = {1: "I", 2: "ii", 3: "iii", 4: "IV", 5: "V", 6: "vi", 7: "vii°"}
@@ -69,6 +69,22 @@ def relative_key(key: str) -> str:
     return m21_interval.Interval("m-3").transposePitch(tonic).name.lower()
 
 
+def secondary_dominant_tones(
+    target_degree: int, key: str, seventh: bool = False
+) -> tuple[tuple[int, ...], dict[int, str]]:
+    """Tones of the secondary dominant V/x (or V7/x) of a scale degree."""
+    figures = MINOR_FIGURES if is_minor(key) else MAJOR_FIGURES
+    figure = f"V{'7' if seventh else ''}/{figures[target_degree]}"
+    rn = roman.RomanNumeral(figure, key)
+    tones = [rn.root(), rn.third, rn.fifth]
+    if seventh:
+        tones.append(rn.seventh)
+    return (
+        tuple(t.pitchClass for t in tones),
+        {t.pitchClass: t.name for t in tones},
+    )
+
+
 def pivot_degree(degree: int, from_key: str, to_key: str) -> int | None:
     """The degree this triad becomes in `to_key`, if it is diatonic there
     (minor keys use the pupil's harmonic forms). None if foreign."""
@@ -89,9 +105,8 @@ def chord_tones(
     degree: int, key: str, seventh: bool = False
 ) -> tuple[tuple[int, ...], dict[int, str]]:
     """(pitch classes low-to-high from the root, pc → correctly spelled name)
-    of a diatonic triad or seventh chord in a major or minor key."""
-    if seventh and degree == 7:
-        raise ValueError("Seventh chords on VII are postponed (freer treatment)")
+    of a diatonic triad or seventh chord in a major or minor key. Degree 7
+    with a seventh gives the fully diminished vii°7 (borrowed in major)."""
     if seventh:
         figures = MINOR_SEVENTH_FIGURES if is_minor(key) else MAJOR_SEVENTH_FIGURES
         figure = figures[degree]

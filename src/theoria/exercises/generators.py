@@ -969,6 +969,69 @@ def modulation_relative(key: str = "C", items: int = 2, seed: int = 1) -> Exerci
     return _modulation("relative", key, items, seed)
 
 
+_SECDOM_TEMPLATES = {
+    False: [  # major
+        [1, ("V", 5), 5, 1],
+        [1, ("V", 5, "7"), 5, 1],
+        [1, ("V", 2), 2, 5, 1],
+        [1, ("V", 4, "7"), 4, 5, 1],
+        [1, 6, ("V", 2), 2, 5, 1],
+    ],
+    True: [  # minor
+        [1, ("V", 4), 4, 5, 1],
+        [1, ("V", 5), 5, 1],
+        [1, ("V", 5, "7"), 5, 1],
+    ],
+}
+
+
+def secondary_dominants(key: str = "C", items: int = 2, seed: int = 1) -> Exercise:
+    """Borrowed dominants before diatonic degrees: V/x stands where x could
+    stand and resolves to it; the artificial leading tone rises."""
+    return _template_exercise(
+        exercise_type="secondary-dominants",
+        title=f"Secondary dominants in {_key_name(key)}",
+        instructions=(
+            "Realize each phrase. A secondary dominant stands wherever its "
+            "target degree could stand, and resolves to it: the chromatic "
+            "tone is an artificial leading tone and rises by semitone; a "
+            "seventh falls as always. Use them sparingly — three or four in "
+            "a phrase of ten to fifteen chords."
+        ),
+        templates=_SECDOM_TEMPLATES[is_minor(key)],
+        pages="213-232",
+        note="Nebendominanten: koennen ueberall stehen, wo die leitereigene Stufe stehen kann (p. 232)",
+        key=key,
+        items=items,
+        seed=seed,
+    )
+
+
+def diminished_seventh(key: str = "C", items: int = 2, seed: int = 1) -> Exercise:
+    """The fully diminished vii°7 — the vagrant: it enters without
+    preparation, and its seventh falls by step into the tonic."""
+    return _template_exercise(
+        exercise_type="diminished-seventh",
+        title=f"The diminished seventh in {_key_name(key)}",
+        instructions=(
+            "Realize each phrase. The diminished seventh chord needs no "
+            "preparation — it is at home nowhere and welcome everywhere — "
+            "but its duties on leaving remain: the seventh falls by step, "
+            "the leading tone rises, and no tone is doubled."
+        ),
+        templates=[
+            [1, 4, (7, "7"), 1, 4, 5, 1],
+            [1, (7, "7"), 1, 4, 5, 1],
+            [1, 6, (7, "7"), 1, 5, 1],
+        ],
+        pages="234-245",
+        note="Der verminderte Septakkord: ein Kosmopolit (p. ~240); Richtlinien p. 245",
+        key=key,
+        items=items,
+        seed=seed,
+    )
+
+
 GENERATORS = {
     "triad-spelling": triad_spelling,
     "chord-connection": chord_connection,
@@ -989,4 +1052,6 @@ GENERATORS = {
     "modulation-up": modulation_up,
     "modulation-down": modulation_down,
     "modulation-relative": modulation_relative,
+    "secondary-dominants": secondary_dominants,
+    "diminished-seventh": diminished_seventh,
 }

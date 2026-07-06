@@ -12,13 +12,14 @@ from __future__ import annotations
 import itertools
 
 from theoria.core import FourPartChord, Progression
-from theoria.core.harmony import chord_tones, degree_label
+from theoria.core.harmony import chord_tones, degree_label, secondary_dominant_tones
 from theoria.core.pitches import pitch_class, semitones_between
 from theoria.rules.model import Severity, Violation
 from theoria.rules.schoenberg import (
     check_chord,
     check_connection,
     check_dim5_treatment,
+    check_secondary_dominants,
     check_seventh_treatment,
     check_six_four,
     check_wendepunkte,
@@ -52,11 +53,36 @@ def triad_tones(degree: int, key: str) -> tuple[tuple[int, int, int], dict[int, 
     return chord_tones(degree, key, seventh=False)
 
 
+def _parse_secondary(item):
+    """('V', target) or ('V', target, '7') -> (target_degree, seventh) or None."""
+    if (
+        isinstance(item, tuple)
+        and len(item) >= 2
+        and item[0] == "V"
+        and isinstance(item[1], int)
+    ):
+        return item[1], (len(item) > 2 and item[2] == "7")
+    return None
+
+
 def item_label(item, key: str) -> str:
+    secondary = _parse_secondary(item)
+    if secondary is not None:
+        target, seventh = secondary
+        return f"V{'7' if seventh else ''}/{degree_label(target, key)}"
     degree, figure = _parse_item(item)
     label = degree_label(degree, key) + figure
-    if FIGURES[figure][0]:  # seventh chords on a diminished triad are half-dim
-        label = label.replace("°", "ø")
+    if FIGURES[figure][0]:
+        pcs, _ = chord_tones(degree, key, seventh=True)
+        label = _mark_seventh_quality(label, pcs)
+    return label
+
+
+def _mark_seventh_quality(label: str, pcs: tuple) -> str:
+    """On a diminished triad, a minor seventh makes the chord
+    half-diminished (ø); a diminished seventh stays fully diminished (°)."""
+    if (pcs[3] - pcs[0]) % 12 == 10:
+        return label.replace("°", "ø")
     return label
 
 
@@ -118,6 +144,8 @@ def realize_phrase(plan: list, key: str, beam: int = 8) -> list[FourPartChord]:
     dim-5 or six-four rules.
     """
     if plan:
+        if _parse_secondary(plan[-1]) is not None:
+            raise ValueError("A phrase cannot end on a secondary dominant")
         last_degree, last_figure = _parse_item(plan[-1])
         if last_degree == 7:
             raise ValueError("A phrase cannot end on VII: the dissonance would be unresolved")
@@ -158,7 +186,14 @@ def realize_phrase(plan: list, key: str, beam: int = 8) -> list[FourPartChord]:
 
 # violations at the last chord that only exist because its successor has not
 # been chosen yet — exempt during the incremental search
-_NEEDS_SUCCESSOR = ("SCH-DIM5-RES", "SCH-64-NEXT", "SCH-7-RES")
+_NEEDS_SUCCESSOR = (
+    "SCH-DIM5-RES",
+    "SCH-64-NEXT",
+    "SCH-7-RES",
+    "SCH-SECDOM-RES",
+    "SCH-SECDOM-LT",
+    "SCH-SECDOM-7",
+)
 
 
 def _partial_errors(chords: list[FourPartChord], key: str) -> list[Violation]:
@@ -169,6 +204,7 @@ def _partial_errors(chords: list[FourPartChord], key: str) -> list[Violation]:
         + check_six_four(sub)
         + check_seventh_treatment(sub)
         + check_wendepunkte(sub)
+        + check_secondary_dominants(sub)
     )
     return [
         v
@@ -191,7 +227,7 @@ def _count_profiles(degree: int, figure: str, pcs: tuple) -> list[dict[int, int]
     if len(pcs) == 4:
         root, third, fifth, seventh = pcs
         profiles = [{root: 1, third: 1, fifth: 1, seventh: 1}]
-        if figure == "7":
+        if figure == "7" and degree != 7:  # vii°7 stays complete
             profiles.append({root: 2, third: 1, fifth: 0, seventh: 1})
         return profiles
     root, third, fifth = pcs
@@ -222,15 +258,24 @@ def _ranked_voicings(
 ) -> list[FourPartChord]:
     """All error-free voicings for one step, best first (fewest warnings, then
     tone-profile preference, then least motion). Raises if none exist."""
-    degree, figure = _parse_item(item)
-    seventh, bass_index = FIGURES[figure]
-    pcs, names = chord_tones(degree, key, seventh=seventh)
-    chord_pcs = set(pcs)
-    bass_pc = pcs[bass_index]
-    label = degree_label(degree, key) + figure
-    if seventh:  # seventh chords on a diminished triad are half-diminished
-        label = label.replace("°", "ø")
-    profiles = _count_profiles(degree, figure, pcs)
+    secondary = _parse_secondary(item)
+    if secondary is not None:
+        target, has_seventh = secondary
+        pcs, names = secondary_dominant_tones(target, key, seventh=has_seventh)
+        chord_pcs = set(pcs)
+        bass_pc = pcs[0]
+        label = f"V{'7' if has_seventh else ''}/{degree_label(target, key)}"
+        profiles = _count_profiles(5, "7" if has_seventh else "", pcs)
+    else:
+        degree, figure = _parse_item(item)
+        seventh, bass_index = FIGURES[figure]
+        pcs, names = chord_tones(degree, key, seventh=seventh)
+        chord_pcs = set(pcs)
+        bass_pc = pcs[bass_index]
+        label = degree_label(degree, key) + figure
+        if seventh:
+            label = _mark_seventh_quality(label, pcs)
+        profiles = _count_profiles(degree, figure, pcs)
     options = {
         "bass": _candidates({bass_pc}, names, "bass", near["bass"], max_leap + 5),
         "tenor": _candidates(chord_pcs, names, "tenor", near["tenor"], max_leap),
@@ -324,6 +369,7 @@ def realize_modulation(
                 + check_six_four(sub)
                 + check_seventh_treatment(sub)
                 + check_wendepunkte(sub)
+                + check_secondary_dominants(sub)
             ):
                 if violation.severity != Severity.ERROR:
                     continue

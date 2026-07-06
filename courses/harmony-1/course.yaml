@@ -52,9 +52,9 @@ modules:
     book: { chapters: ["IX"], pages: "182-212" }
     status: in-progress
   - slug: 11-secondary-dominants
-    title: "Secondary dominants and the diminished seventh chord"
-    book: { chapters: ["X"], pages: "213-245" }
-    status: planned
+    title: "Secondary dominants, the diminished seventh, meter and harmony"
+    book: { chapters: ["X", "XI"], pages: "213-252" }
+    status: in-progress
   - slug: 12-modulation-2
     title: "Modulation II: farther circles, the minor subdominant, the Neapolitan"
     book: { chapters: ["XII", "XIII"], pages: "253-287" }
