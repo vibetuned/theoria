@@ -12,13 +12,22 @@ from __future__ import annotations
 import itertools
 
 from theoria.core import FourPartChord, Progression
-from theoria.core.harmony import chord_tones, degree_label, secondary_dominant_tones
+from theoria.core.harmony import (
+    borrowed_label,
+    borrowed_tones,
+    chord_tones,
+    degree_label,
+    neapolitan_tones,
+    secondary_dominant_tones,
+)
 from theoria.core.pitches import pitch_class, semitones_between
 from theoria.rules.model import Severity, Violation
 from theoria.rules.schoenberg import (
     check_chord,
     check_connection,
+    check_borrowed,
     check_dim5_treatment,
+    check_neapolitan,
     check_secondary_dominants,
     check_seventh_treatment,
     check_six_four,
@@ -53,6 +62,19 @@ def triad_tones(degree: int, key: str) -> tuple[tuple[int, int, int], dict[int, 
     return chord_tones(degree, key, seventh=False)
 
 
+def _parse_borrowed(item):
+    """('b', degree) or ('b', degree, figure) -> (degree, figure) or None."""
+    if (
+        isinstance(item, tuple)
+        and len(item) >= 2
+        and item[0] == "b"
+        and isinstance(item[1], int)
+    ):
+        figure = item[2] if len(item) > 2 else ""
+        return item[1], figure
+    return None
+
+
 def _parse_secondary(item):
     """('V', target) or ('V', target, '7') -> (target_degree, seventh) or None."""
     if (
@@ -66,6 +88,12 @@ def _parse_secondary(item):
 
 
 def item_label(item, key: str) -> str:
+    if item == "N6":
+        return "♭II6"
+    borrowed = _parse_borrowed(item)
+    if borrowed is not None:
+        degree, figure = borrowed
+        return borrowed_label(degree, key) + figure
     secondary = _parse_secondary(item)
     if secondary is not None:
         target, seventh = secondary
@@ -144,6 +172,8 @@ def realize_phrase(plan: list, key: str, beam: int = 8) -> list[FourPartChord]:
     dim-5 or six-four rules.
     """
     if plan:
+        if plan[-1] == "N6":
+            raise ValueError("A phrase cannot end on the Neapolitan sixth")
         if _parse_secondary(plan[-1]) is not None:
             raise ValueError("A phrase cannot end on a secondary dominant")
         last_degree, last_figure = _parse_item(plan[-1])
@@ -193,6 +223,8 @@ _NEEDS_SUCCESSOR = (
     "SCH-SECDOM-RES",
     "SCH-SECDOM-LT",
     "SCH-SECDOM-7",
+    "SCH-NEAP-NEXT",
+    "SCH-NEAP-B2",
 )
 
 
@@ -205,6 +237,8 @@ def _partial_errors(chords: list[FourPartChord], key: str) -> list[Violation]:
         + check_seventh_treatment(sub)
         + check_wendepunkte(sub)
         + check_secondary_dominants(sub)
+        + check_borrowed(sub)
+        + check_neapolitan(sub)
     )
     return [
         v
@@ -258,6 +292,28 @@ def _ranked_voicings(
 ) -> list[FourPartChord]:
     """All error-free voicings for one step, best first (fewest warnings, then
     tone-profile preference, then least motion). Raises if none exist."""
+    if item == "N6":
+        pcs, names = neapolitan_tones(key)
+        chord_pcs = set(pcs)
+        bass_pc = pcs[1]  # first inversion: the third in the bass
+        label = "♭II6"
+        # the Neapolitan doubles its bass tone (the third)
+        profiles = [{pcs[0]: 1, pcs[1]: 2, pcs[2]: 1}]
+        return _score_voicings(
+            item, key, near, max_leap, previous, pcs, names, chord_pcs, bass_pc, label, profiles
+        )
+    borrowed = _parse_borrowed(item)
+    if borrowed is not None:
+        b_degree, b_figure = borrowed
+        b_seventh, b_bass_index = FIGURES[b_figure]
+        pcs, names = borrowed_tones(b_degree, key, seventh=b_seventh)
+        chord_pcs = set(pcs)
+        bass_pc = pcs[b_bass_index]
+        label = borrowed_label(b_degree, key) + b_figure
+        profiles = _count_profiles(b_degree, b_figure, pcs)
+        return _score_voicings(
+            item, key, near, max_leap, previous, pcs, names, chord_pcs, bass_pc, label, profiles
+        )
     secondary = _parse_secondary(item)
     if secondary is not None:
         target, has_seventh = secondary
@@ -276,6 +332,14 @@ def _ranked_voicings(
         if seventh:
             label = _mark_seventh_quality(label, pcs)
         profiles = _count_profiles(degree, figure, pcs)
+    return _score_voicings(
+        item, key, near, max_leap, previous, pcs, names, chord_pcs, bass_pc, label, profiles
+    )
+
+
+def _score_voicings(
+    item, key, near, max_leap, previous, pcs, names, chord_pcs, bass_pc, label, profiles
+) -> list[FourPartChord]:
     options = {
         "bass": _candidates({bass_pc}, names, "bass", near["bass"], max_leap + 5),
         "tenor": _candidates(chord_pcs, names, "tenor", near["tenor"], max_leap),
@@ -374,6 +438,8 @@ def realize_modulation(
                 + check_seventh_treatment(sub)
                 + check_wendepunkte(sub)
                 + check_secondary_dominants(sub)
+                + check_borrowed(sub)
+                + check_neapolitan(sub)
             ):
                 if violation.severity != Severity.ERROR:
                     continue

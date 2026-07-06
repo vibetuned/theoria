@@ -226,6 +226,45 @@ RULES: dict[str, Rule] = {
             ),
         ),
         Rule(
+            rule_id="SCH-LOW6",
+            title="Lowered sixth degree ascends",
+            severity=Severity.ERROR,
+            citation=Citation(
+                pages="270-287",
+                note="The tones borrowed from the minor subdominant keep "
+                "their minor tendencies: the lowered sixth degree falls.",
+            ),
+        ),
+        Rule(
+            rule_id="SCH-NEAP-DBL",
+            title="Neapolitan sixth without doubled bass",
+            severity=Severity.ERROR,
+            citation=Citation(
+                pages="286-288",
+                note="The Neapolitan sixth doubles its bass tone (the third).",
+            ),
+        ),
+        Rule(
+            rule_id="SCH-NEAP-NEXT",
+            title="Neapolitan not followed by I6/4 or V",
+            severity=Severity.ERROR,
+            citation=Citation(
+                pages="286-288",
+                note='"Am besten anzusehen als Stellvertreter der II. Stufe '
+                'in der Kadenz" — usually after I, resolving to I6/4 or V.',
+            ),
+        ),
+        Rule(
+            rule_id="SCH-NEAP-B2",
+            title="Flat second degree does not descend",
+            severity=Severity.ERROR,
+            citation=Citation(
+                pages="286-288",
+                note="The lowered second falls — to the tonic, or through "
+                "the diminished third to the leading tone.",
+            ),
+        ),
+        Rule(
             rule_id="SCH-CONTRARY",
             title="No-common-tone connection without contrary motion",
             severity=Severity.ERROR,
@@ -396,6 +435,86 @@ def check_progression(progression: Progression) -> list[Violation]:
     violations += check_seventh_treatment(progression)
     violations += check_wendepunkte(progression)
     violations += check_secondary_dominants(progression)
+    violations += check_borrowed(progression)
+    violations += check_neapolitan(progression)
+    return violations
+
+
+def check_borrowed(progression: Progression) -> list[Violation]:
+    """In major, tones borrowed from the minor subdominant keep their minor
+    tendencies: the lowered sixth degree must not ascend."""
+    if is_minor(progression.key):
+        return []
+    violations = []
+    tonic_pc = pitch_class(progression.key[0].upper() + progression.key[1:])
+    lowered_sixth = (tonic_pc + 8) % 12
+    chords = progression.chords
+    for i in range(len(chords) - 1):
+        current = dict(zip(VOICES, chords[i].pitches()))
+        following = dict(zip(VOICES, chords[i + 1].pitches()))
+        for voice in VOICES:
+            if pitch_class(current[voice]) != lowered_sixth:
+                continue
+            if semitones_between(current[voice], following[voice]) > 0:
+                violations.append(
+                    _violation(
+                        "SCH-LOW6",
+                        f"{current[voice]} (lowered sixth) in the {voice} must not ascend",
+                        i + 1,
+                        (voice,),
+                    )
+                )
+    return violations
+
+
+_NEAPOLITAN_NEXT = ("I6/4", "i6/4", "V", "V7")
+
+
+def check_neapolitan(progression: Progression) -> list[Violation]:
+    """The Neapolitan sixth (label ♭II6): bass doubled, followed by I6/4 or
+    V, the lowered second descending."""
+    violations = []
+    chords = progression.chords
+    for i, chord in enumerate(chords):
+        if chord.roman != "♭II6":
+            continue
+        from theoria.core.harmony import neapolitan_tones
+
+        pcs, _names = neapolitan_tones(progression.key)
+        pitches = dict(zip(VOICES, chord.pitches()))
+        bass_pc = pcs[1]
+        count = sum(1 for p in chord.pitches() if pitch_class(p) == bass_pc)
+        if count != 2:
+            violations.append(
+                _violation("SCH-NEAP-DBL", "The Neapolitan's bass tone is not doubled", i)
+            )
+        next_label = chords[i + 1].roman if i + 1 < len(chords) else None
+        if next_label not in _NEAPOLITAN_NEXT:
+            violations.append(
+                _violation(
+                    "SCH-NEAP-NEXT",
+                    "The Neapolitan must lean on I6/4 or V",
+                    i,
+                )
+            )
+        flat_two = pcs[0]
+        following = (
+            dict(zip(VOICES, chords[i + 1].pitches())) if i + 1 < len(chords) else None
+        )
+        for voice in VOICES:
+            if pitch_class(pitches[voice]) != flat_two:
+                continue
+            if following is None or not (
+                -2 <= semitones_between(pitches[voice], following[voice]) <= -1
+            ):
+                violations.append(
+                    _violation(
+                        "SCH-NEAP-B2",
+                        f"{pitches[voice]} in the {voice} must fall",
+                        i,
+                        (voice,),
+                    )
+                )
     return violations
 
 

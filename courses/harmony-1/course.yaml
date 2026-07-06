@@ -62,7 +62,7 @@ modules:
   - slug: 13-minor-subdominant
     title: "Relations to the minor subdominant; the Neapolitan sixth"
     book: { chapters: ["XIII"], pages: "270-287" }
-    status: planned
+    status: in-progress
   - slug: 14-frontiers
     title: "At the frontiers of tonality: augmented and vagrant chords"
     book: { chapters: ["XIV"], pages: "288-341" }

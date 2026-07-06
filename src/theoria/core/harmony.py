@@ -77,6 +77,40 @@ def relative_key(key: str) -> str:
     return m21_interval.Interval("m-3").transposePitch(tonic).name.lower()
 
 
+def parallel_minor(key: str) -> str:
+    """The parallel minor sharing the tonic (C→c). Identity for minor keys."""
+    return key if is_minor(key) else key[0].lower() + key[1:]
+
+
+def borrowed_tones(
+    degree: int, key: str, seventh: bool = False
+) -> tuple[tuple[int, ...], dict[int, str]]:
+    """Tones of a chord borrowed from the parallel minor into a major key
+    (the minor-subdominant relations, pp. 270-287)."""
+    return chord_tones(degree, parallel_minor(key), seventh=seventh)
+
+
+def borrowed_label(degree: int, key: str) -> str:
+    """Label of a borrowed chord: 'iv' when the root is diatonic, with a
+    flat prefix when the borrowed root itself is lowered ('♭VI')."""
+    minor = parallel_minor(key)
+    label = degree_label(degree, minor)
+    diatonic_root = chord_tones(degree, key)[0][0]
+    borrowed_root = chord_tones(degree, minor)[0][0]
+    return label if diatonic_root == borrowed_root else f"♭{label}"
+
+
+def neapolitan_tones(key: str) -> tuple[tuple[int, int, int], dict[int, str]]:
+    """Tones of the Neapolitan (♭II): the sixth chord won through the
+    minor-subdominant relation (pp. 286-288)."""
+    rn = roman.RomanNumeral("bII6", key)
+    tones = (rn.root(), rn.third, rn.fifth)
+    return (
+        tuple(t.pitchClass for t in tones),
+        {t.pitchClass: t.name for t in tones},
+    )
+
+
 def secondary_dominant_tones(
     target_degree: int, key: str, seventh: bool = False
 ) -> tuple[tuple[int, ...], dict[int, str]]:

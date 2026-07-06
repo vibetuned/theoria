@@ -1108,6 +1108,63 @@ def modulation_far(key: str = "C", items: int = 2, seed: int = 1) -> Exercise:
     )
 
 
+def minor_subdominant(key: str = "C", items: int = 2, seed: int = 1) -> Exercise:
+    """Chords borrowed from the parallel minor into major — the
+    minor-subdominant relations. The borrowed flats keep their minor
+    tendencies and fall."""
+    if is_minor(key):
+        raise ValueError("minor-subdominant borrows INTO a major key")
+    return _template_exercise(
+        exercise_type="minor-subdominant",
+        title=f"The minor subdominant in {_key_name(key)}",
+        instructions=(
+            "Realize each phrase. The chords marked with lowered tones are "
+            "borrowed from the parallel minor: the lowered sixth degree "
+            "keeps its minor tendency and falls. IV followed by iv darkens "
+            "the same function chromatically."
+        ),
+        templates=[
+            [1, 4, ("b", 4), 5, 1],
+            [1, ("b", 6), ("b", 4), 5, 1],
+            [1, ("b", 6), (1, "6/4"), 5, 1],
+            [1, ("b", 4), 5, 1],
+        ],
+        pages="270-287",
+        note="Beziehungen zur Moll-Unterdominante",
+        key=key,
+        items=items,
+        seed=seed,
+    )
+
+
+def neapolitan(key: str = "C", items: int = 2, seed: int = 1) -> Exercise:
+    """The Neapolitan sixth: substitute for II in the cadence, leaning on
+    I6/4 or V, its lowered second falling."""
+    minor_mode = is_minor(key)
+    templates = [
+        [1, "N6", (1, "6/4"), 5, 1],
+        [1, "N6", 5, 1],
+    ]
+    if not minor_mode:
+        templates.append([1, ("b", 4), "N6", (1, "6/4"), 5, 1])
+    return _template_exercise(
+        exercise_type="neapolitan",
+        title=f"The Neapolitan sixth in {_key_name(key)}",
+        instructions=(
+            "Realize each phrase. The Neapolitan sixth stands for II in the "
+            "cadence: its bass tone is doubled, it leans on I6/4 or V, and "
+            "the lowered second falls — to the tonic, or through the "
+            "diminished third to the leading tone."
+        ),
+        templates=templates,
+        pages="286-288",
+        note="Der Neapolitanische Sextakkord: Stellvertreter der II. Stufe in der Kadenz",
+        key=key,
+        items=items,
+        seed=seed,
+    )
+
+
 GENERATORS = {
     "triad-spelling": triad_spelling,
     "chord-connection": chord_connection,
@@ -1131,4 +1188,6 @@ GENERATORS = {
     "secondary-dominants": secondary_dominants,
     "diminished-seventh": diminished_seventh,
     "modulation-far": modulation_far,
+    "minor-subdominant": minor_subdominant,
+    "neapolitan": neapolitan,
 }
