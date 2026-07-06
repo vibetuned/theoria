@@ -1534,6 +1534,153 @@ def dominant_ninth(key: str = "C", items: int = 2, seed: int = 1) -> Exercise:
     )
 
 
+def _transposed_prototype(pitches, anchor: str, key: str) -> list[str]:
+    """Transpose a prototype voicing from its anchor tonic to the key's
+    tonic, spelling preserved (A2/C3 anchors keep basses in range)."""
+    from music21 import interval as m21_interval
+    from music21 import pitch as m21_pitch
+
+    tonic_letter = key[0].upper() + key[1:]
+    octave = 2 if tonic_letter[0] in ("A", "B") else 3
+    shift = m21_interval.Interval(
+        m21_pitch.Pitch(anchor), m21_pitch.Pitch(f"{tonic_letter}{octave}")
+    )
+    return [m21_pitch.Pitch(p).transpose(shift).nameWithOctave for p in pitches]
+
+
+# ex. 287: the altered tone continues in the direction of its alteration —
+# the raised fifth up into the third (doubling it), the lowered fifth down.
+_ALTERED_PROTOTYPES = {
+    "major": {
+        "V7#5": (("G2", "B3", "F4", "D#5"), ("C3", "C4", "E4", "E5")),
+        "V7b5": (("G2", "B3", "F4", "D-5"), ("C3", "C4", "E4", "C5")),
+    },
+    "minor": {
+        "V7b5": (("E2", "G#3", "D4", "B-4"), ("A2", "A3", "C4", "A4")),
+    },
+}
+
+
+def altered_dominant(key: str = "C", items: int = 2, seed: int = 1) -> Exercise:
+    """Alterations of the dominant seventh (ch. XIX §1): raise or lower the
+    fifth; the altered tone is an artificial leading tone and continues in
+    its direction."""
+    minor = is_minor(key)
+    prototypes = _ALTERED_PROTOTYPES["minor" if minor else "major"]
+    rng = random.Random(seed)
+    forms = [sorted(prototypes)[i % len(prototypes)] for i in range(items)]
+    rng.shuffle(forms)
+    anchor = "A2" if minor else "C3"
+    tonic_label = degree_label(1, key)
+    worksheet, answer, number = [], [], 1
+    for form in forms:
+        altered, tonic = prototypes[form]
+        label = form.replace("#5", "♯5").replace("b5", "♭5")
+        for text, pitches in ((label, altered), (tonic_label, tonic)):
+            worksheet.append(_measure(number, text, None, key))
+            answer.append(
+                _measure(number, text, _transposed_prototype(pitches, anchor, key), key)
+            )
+            number += 1
+    return Exercise(
+        id=f"altered-dominant-{key.lower()}-s{seed}-n{items}",
+        type="altered-dominant",
+        title=f"Altered dominants in {_key_name(key)}",
+        instructions=(
+            "Spell the altered dominant seventh and resolve it: the raised "
+            "fifth rises by semitone (into a doubled third), the lowered "
+            "fifth falls by semitone; the seventh falls, the third rises, "
+            "the root leaps a fourth up. An altered tone is an artificial "
+            "leading tone — it continues in the direction of its alteration."
+        ),
+        key=key,
+        seed=seed,
+        params={"items": items, "forms": forms},
+        sources=[
+            SourceRef(pages="445-455", note="Alterierungen an Dreiklaengen, 7-Akkorden und 9-Akkorden (ex. 287)"),
+        ],
+        worksheet_musicxml=_score(worksheet),
+        answer_musicxml=_score(answer),
+    )
+
+
+_TURNING_TAILS = [
+    [1, 4, 5, 1],
+    [1, 2, 5, 1],
+    [(1, "6"), 4, 5, 1],
+]
+
+
+def turning_chord(key: str = "C", items: int = 1, seed: int = 1) -> Exercise:
+    """The drill of ex. 310/311: one start, continued different ways. The
+    V7 either resolves home — or is caught as the German sixth of the key
+    a semitone below, and the phrase turns."""
+    from music21 import pitch as m21_pitch
+
+    from theoria.exercises.realize import item_label, realize_modulation
+
+    if is_minor(key):
+        raise ValueError("turning-chord starts from a major key")
+    target_pitch = m21_pitch.Pitch(key[0].upper() + key[1:]).transpose("-m2")
+    target = target_pitch.name.replace("b", "-").lower()
+    rng = random.Random(seed)
+    worksheet, answer, number = [], [], 1
+    plans_a = []
+    for _ in range(items):
+        tail = rng.choice(_TURNING_TAILS)
+        # the seventh enters prepared through IV; at the seam the same
+        # sonority enters free (the German is exempt there)
+        plan_a = [1, 4, (5, "7")] + tail
+        chords_a = realize_phrase(plan_a, key)
+        plans_a.append(plan_a)
+        chords_b = realize_modulation(
+            [(key, [1, 4]), (target, ["aug6/5", (1, "6/4"), 5, 1])]
+        )
+        labels_b = (
+            [item_label(1, key), item_label(4, key),
+             f"= {item_label('aug6/5', target)}"]
+            + [item_label(item, target) for item in [(1, "6/4"), 5, 1]]
+        )
+        for i, (item, chord) in enumerate(zip(plan_a, chords_a)):
+            label = item_label(item, key)
+            pitches = list(chord.pitches())
+            worksheet.append(_measure(number, label, pitches if i < 3 else None, key))
+            answer.append(_measure(number, label, pitches, key))
+            number += 1
+        for i, (label, chord) in enumerate(zip(labels_b, chords_b)):
+            pitches = list(chord.pitches())
+            worksheet.append(_measure(number, label, pitches if i < 3 else None, key))
+            answer.append(_measure(number, label, pitches, key))
+            number += 1
+    return Exercise(
+        id=f"turning-chord-{key.lower()}-s{seed}-n{items}",
+        type="turning-chord",
+        title=f"The turning chord: one start, two roads (from {_key_name(key)})",
+        instructions=(
+            "Both phrases begin identically: I and its dominant seventh. "
+            "Continue the first at home. In the second, the same sound is "
+            "caught as the German sixth of the key a semitone below — the "
+            "bass falls by semitone through the six-four onto the new "
+            "dominant. Try the turning power of the chord, as the book asks."
+        ),
+        key=key,
+        seed=seed,
+        params={
+            "items": items,
+            "target": target,
+            "plans": [
+                [list(p) if isinstance(p, tuple) else p for p in plan]
+                for plan in plans_a
+            ],
+        },
+        sources=[
+            SourceRef(pages="469-477", note="Noch einige Modulationsschemata (ex. 310, 311)"),
+        ],
+        worksheet_musicxml=_score(worksheet),
+        answer_musicxml=_score(answer),
+    )
+
+
 GENERATORS = {
     "triad-spelling": triad_spelling,
     "chord-connection": chord_connection,
@@ -1565,4 +1712,6 @@ GENERATORS = {
     "chorale": chorale,
     "suspension": suspension,
     "dominant-ninth": dominant_ninth,
+    "altered-dominant": altered_dominant,
+    "turning-chord": turning_chord,
 }

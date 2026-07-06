@@ -84,7 +84,7 @@ modules:
   - slug: 18-schematics
     title: "Additions and schematic presentations (alterations, all connections, schemata)"
     book: { chapters: ["XIX"], pages: "445-480" }
-    status: planned
+    status: in-progress
   - slug: 19-whole-tone
     title: "The whole-tone scale; five- and six-part chords; fourth chords"
     book: { chapters: ["XX", "XXI", "XXII"], pages: "481-507" }
