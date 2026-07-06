@@ -1165,6 +1165,60 @@ def neapolitan(key: str = "C", items: int = 2, seed: int = 1) -> Exercise:
     )
 
 
+def augmented_sixth(key: str = "C", items: int = 2, seed: int = 1) -> Exercise:
+    """The augmented sixth family: the interval stretches outward into the
+    octave; the German passes through the six-four."""
+    return _template_exercise(
+        exercise_type="augmented-sixth",
+        title=f"Augmented sixth chords in {_key_name(key)}",
+        instructions=(
+            "Realize each phrase. In every augmented sixth chord the bass "
+            "(the lowered sixth degree) falls by semitone and the raised "
+            "fourth rises by semitone — the interval stretches outward into "
+            "the octave on the dominant. The 6/5 form passes through the "
+            "six-four to avoid open fifths; the others may go straight to V."
+        ),
+        templates=[
+            [1, "aug6", 5, 1],
+            [1, "aug6/5", (1, "6/4"), 5, 1],
+            [1, "aug4/3", 5, 1],
+            [1, ("b", 6), "aug6/5", (1, "6/4"), 5, 1] if not is_minor(key) else [1, 6, "aug6/5", (1, "6/4"), 5, 1],
+        ],
+        pages="288-341",
+        note="Uebermaessige 6/5-, 4/3-, 2- und Sextakkorde und einige andere Vagierende",
+        key=key,
+        items=items,
+        seed=seed,
+    )
+
+
+def augmented_triad(key: str = "a", items: int = 2, seed: int = 1) -> Exercise:
+    """The augmented triad at home on III of minor: its raised tone is the
+    leading tone and rises, as the turning points demand."""
+    if not is_minor(key):
+        raise ValueError("The augmented triad's diatonic home is III of minor")
+    return _template_exercise(
+        exercise_type="augmented-triad",
+        title=f"The augmented triad in {_key_name(key)}",
+        instructions=(
+            "Realize each phrase. The augmented triad on III carries the "
+            "raised seventh degree as its fifth: that tone is a turning "
+            "point and rises. Do not double it."
+        ),
+        templates=[
+            [1, "III+", 6, 4, 5, 1],
+            # VI cannot go straight to V in minor (parallel octaves or the
+            # augmented second block every path): pass through iv6
+            [1, "III+", 6, (4, "6"), 5, 1],
+        ],
+        pages="288-296",
+        note="Der uebermaessige Dreiklang",
+        key=key,
+        items=items,
+        seed=seed,
+    )
+
+
 GENERATORS = {
     "triad-spelling": triad_spelling,
     "chord-connection": chord_connection,
@@ -1190,4 +1244,6 @@ GENERATORS = {
     "modulation-far": modulation_far,
     "minor-subdominant": minor_subdominant,
     "neapolitan": neapolitan,
+    "augmented-sixth": augmented_sixth,
+    "augmented-triad": augmented_triad,
 }

@@ -265,6 +265,36 @@ RULES: dict[str, Rule] = {
             ),
         ),
         Rule(
+            rule_id="SCH-AUG6-BASS",
+            title="Augmented sixth bass does not fall by semitone",
+            severity=Severity.ERROR,
+            citation=Citation(
+                pages="288-341",
+                note="The augmented sixth resolves outward: the bass (the "
+                "lowered sixth degree) falls by semitone to the dominant.",
+            ),
+        ),
+        Rule(
+            rule_id="SCH-AUG6-RAISED",
+            title="Raised fourth of the augmented sixth does not rise",
+            severity=Severity.ERROR,
+            citation=Citation(
+                pages="288-341",
+                note="…and the raised fourth rises by semitone: the interval "
+                "stretches into the octave.",
+            ),
+        ),
+        Rule(
+            rule_id="SCH-AUG6-NEXT",
+            title="Augmented sixth not resolved to V (German: through the six-four)",
+            severity=Severity.ERROR,
+            citation=Citation(
+                pages="288-341",
+                note="The augmented 6/5 goes through the six-four to avoid "
+                "open fifths; the others may go directly to V.",
+            ),
+        ),
+        Rule(
             rule_id="SCH-CONTRARY",
             title="No-common-tone connection without contrary motion",
             severity=Severity.ERROR,
@@ -383,11 +413,20 @@ def check_connection(
             )
         )
 
-    # no common tone: every upper voice moves contrary to the bass — except
-    # Wendepunkt carriers, whose prescribed path wins (the deceptive V-VI in
-    # minor: the raised seventh rises with the rising bass, and the third of
-    # VI is doubled)
-    if not common:
+    # no common tone: every upper voice moves contrary to the bass — the
+    # ch. VI method for ROOT-POSITION triads. Vagrants and inversions resolve
+    # by their own tendencies (the Italian sixth's doubled tone classically
+    # moves in mixed motion). Wendepunkt carriers stay exempt: their
+    # prescribed path wins (the deceptive V-VI in minor).
+    first_parts = _roman_parts(first.roman)
+    second_parts = _roman_parts(second.roman)
+    both_root_position = (
+        first_parts is not None
+        and second_parts is not None
+        and first_parts[1] == ""
+        and second_parts[1] == ""
+    )
+    if not common and both_root_position:
         wendepunkt_pcs = set()
         if is_minor(key):
             tonic_pc = pitch_class(key[0].upper() + key[1:])
@@ -437,6 +476,67 @@ def check_progression(progression: Progression) -> list[Violation]:
     violations += check_secondary_dominants(progression)
     violations += check_borrowed(progression)
     violations += check_neapolitan(progression)
+    violations += check_augmented_sixth(progression)
+    return violations
+
+
+_AUG6_LABELS = ("aug6", "aug6/5", "aug4/3")
+
+
+def check_augmented_sixth(progression: Progression) -> list[Violation]:
+    """The augmented sixth resolves outward: bass falls a semitone, the
+    raised fourth rises a semitone; the German (6/5) passes through the
+    six-four, the others go to V or the six-four."""
+    violations = []
+    tonic_pc = pitch_class(progression.key[0].upper() + progression.key[1:])
+    raised_fourth = (tonic_pc + 6) % 12
+    chords = progression.chords
+    for i, chord in enumerate(chords):
+        if chord.roman not in _AUG6_LABELS:
+            continue
+        pitches = dict(zip(VOICES, chord.pitches()))
+        following = (
+            dict(zip(VOICES, chords[i + 1].pitches())) if i + 1 < len(chords) else None
+        )
+        if following is None or semitones_between(
+            pitches["bass"], following["bass"]
+        ) != -1:
+            violations.append(
+                _violation(
+                    "SCH-AUG6-BASS",
+                    "The bass must fall by semitone to the dominant",
+                    i,
+                    ("bass",),
+                )
+            )
+        for voice in VOICES:
+            if pitch_class(pitches[voice]) != raised_fourth:
+                continue
+            if following is None or semitones_between(
+                pitches[voice], following[voice]
+            ) != 1:
+                violations.append(
+                    _violation(
+                        "SCH-AUG6-RAISED",
+                        f"{pitches[voice]} in the {voice} must rise by semitone",
+                        i,
+                        (voice,),
+                    )
+                )
+        next_label = chords[i + 1].roman if i + 1 < len(chords) else None
+        allowed = (
+            ("I6/4", "i6/4")
+            if chord.roman == "aug6/5"
+            else ("V", "V7", "I6/4", "i6/4")
+        )
+        if next_label not in allowed:
+            violations.append(
+                _violation(
+                    "SCH-AUG6-NEXT",
+                    f"{chord.roman} must resolve to {' or '.join(allowed)}",
+                    i,
+                )
+            )
     return violations
 
 

@@ -111,6 +111,35 @@ def neapolitan_tones(key: str) -> tuple[tuple[int, int, int], dict[int, str]]:
     )
 
 
+# Schoenberg derives these as alterations on II (and other degrees); the
+# nicknames are the modern ones (Italian / German / French)
+AUGMENTED_SIXTH_FIGURES = {"aug6": "It6", "aug6/5": "Ger65", "aug4/3": "Fr43"}
+
+
+def augmented_sixth_tones(kind: str, key: str) -> tuple[tuple[int, ...], dict[int, str]]:
+    """Tones of an augmented sixth chord, bass first (the lowered sixth
+    degree; the top tone is the raised fourth — the augmented sixth above)."""
+    rn = roman.RomanNumeral(AUGMENTED_SIXTH_FIGURES[kind], key)
+    tones = list(rn.pitches)  # ordered from the bass
+    return (
+        tuple(t.pitchClass for t in tones),
+        {t.pitchClass: t.name for t in tones},
+    )
+
+
+def augmented_triad_tones(key: str) -> tuple[tuple[int, int, int], dict[int, str]]:
+    """Tones of the augmented triad on III in minor (the raised seventh
+    degree as its fifth)."""
+    if not is_minor(key):
+        raise ValueError("The augmented triad's diatonic home is III of minor")
+    rn = roman.RomanNumeral("III+", key)
+    tones = (rn.root(), rn.third, rn.fifth)
+    return (
+        tuple(t.pitchClass for t in tones),
+        {t.pitchClass: t.name for t in tones},
+    )
+
+
 def secondary_dominant_tones(
     target_degree: int, key: str, seventh: bool = False
 ) -> tuple[tuple[int, ...], dict[int, str]]:

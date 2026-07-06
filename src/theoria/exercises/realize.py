@@ -13,6 +13,8 @@ import itertools
 
 from theoria.core import FourPartChord, Progression
 from theoria.core.harmony import (
+    augmented_sixth_tones,
+    augmented_triad_tones,
     borrowed_label,
     borrowed_tones,
     chord_tones,
@@ -25,6 +27,7 @@ from theoria.rules.model import Severity, Violation
 from theoria.rules.schoenberg import (
     check_chord,
     check_connection,
+    check_augmented_sixth,
     check_borrowed,
     check_dim5_treatment,
     check_neapolitan,
@@ -87,7 +90,14 @@ def _parse_secondary(item):
     return None
 
 
+AUG6_ITEMS = ("aug6", "aug6/5", "aug4/3")
+
+
 def item_label(item, key: str) -> str:
+    if item in AUG6_ITEMS:
+        return item
+    if item == "III+":
+        return "III+"
     if item == "N6":
         return "♭II6"
     borrowed = _parse_borrowed(item)
@@ -172,6 +182,8 @@ def realize_phrase(plan: list, key: str, beam: int = 8) -> list[FourPartChord]:
     dim-5 or six-four rules.
     """
     if plan:
+        if plan[-1] in AUG6_ITEMS or plan[-1] == "III+":
+            raise ValueError("A phrase cannot end on a vagrant chord")
         if plan[-1] == "N6":
             raise ValueError("A phrase cannot end on the Neapolitan sixth")
         if _parse_secondary(plan[-1]) is not None:
@@ -225,6 +237,9 @@ _NEEDS_SUCCESSOR = (
     "SCH-SECDOM-7",
     "SCH-NEAP-NEXT",
     "SCH-NEAP-B2",
+    "SCH-AUG6-BASS",
+    "SCH-AUG6-RAISED",
+    "SCH-AUG6-NEXT",
 )
 
 
@@ -239,6 +254,7 @@ def _partial_errors(chords: list[FourPartChord], key: str) -> list[Violation]:
         + check_secondary_dominants(sub)
         + check_borrowed(sub)
         + check_neapolitan(sub)
+        + check_augmented_sixth(sub)
     )
     return [
         v
@@ -292,6 +308,27 @@ def _ranked_voicings(
 ) -> list[FourPartChord]:
     """All error-free voicings for one step, best first (fewest warnings, then
     tone-profile preference, then least motion). Raises if none exist."""
+    if item in AUG6_ITEMS:
+        pcs, names = augmented_sixth_tones(item, key)
+        chord_pcs = set(pcs)
+        bass_pc = pcs[0]
+        # the Italian (three tones) doubles the tonic-degree tone; the
+        # German and French are complete
+        if len(pcs) == 3:
+            profiles = [{pcs[0]: 1, pcs[1]: 2, pcs[2]: 1}]
+        else:
+            profiles = [{pc: 1 for pc in pcs}]
+        return _score_voicings(
+            item, key, near, max_leap, previous, pcs, names, chord_pcs, bass_pc, item, profiles
+        )
+    if item == "III+":
+        pcs, names = augmented_triad_tones(key)
+        chord_pcs = set(pcs)
+        bass_pc = pcs[0]
+        profiles = [{pcs[0]: 2, pcs[1]: 1, pcs[2]: 1}]
+        return _score_voicings(
+            item, key, near, max_leap, previous, pcs, names, chord_pcs, bass_pc, "III+", profiles
+        )
     if item == "N6":
         pcs, names = neapolitan_tones(key)
         chord_pcs = set(pcs)
@@ -440,6 +477,7 @@ def realize_modulation(
                 + check_secondary_dominants(sub)
                 + check_borrowed(sub)
                 + check_neapolitan(sub)
+                + check_augmented_sixth(sub)
             ):
                 if violation.severity != Severity.ERROR:
                     continue
