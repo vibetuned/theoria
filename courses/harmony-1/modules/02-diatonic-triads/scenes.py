@@ -12,7 +12,7 @@ from theoria.notation.glyphs import NamedNotehead
 from theoria.notation.staff import Staff
 
 SCALE = ("C4", "D4", "E4", "F4", "G4", "A4", "B4")
-DEGREE_LABELS = ("I", "II", "III", "IV", "V", "VI", "VII")
+DEGREE_LABELS = ("I", "ii", "iii", "IV", "V", "vi", "vii°")
 THIRDS = {"C": "E", "D": "F", "E": "G", "F": "A", "G": "B", "A": "C", "B": "D"}
 
 

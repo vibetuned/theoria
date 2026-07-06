@@ -13,9 +13,9 @@ rest of harmony depends on.
 Three duties:
 
 1. **Prepare it** — the dissonant tone must already stand in the same voice
-   in the chord before (II or IV both contain it).
+   in the chord before (ii or IV both contain it).
 2. **Resolve it** — it falls by step in the chord after; the model resolution
-   is VII–III, the root leaping a fourth upward.
+   is vii°–iii, the root leaping a fourth upward.
 3. **Never double it** — and since the root of VII is the leading tone, we do
    not double the root either: double the **third**.
 
@@ -25,9 +25,9 @@ Three duties:
 2. B to F — a diminished fifth. Listen to it against the perfect fifth:
    it asks for something.
 3. A dissonance is not forbidden — it has duties. Here is a phrase that
-   pays them: I, IV, VII, III, I.
+   pays them: I, IV, vii°, iii, I.
 4. Preparation: the F is already there in IV, in the same voice, as a
    consonance. The dissonance does not arrive — it is revealed.
 5. Resolution: the F falls by step to E, while the root leaps a fourth up:
-   VII resolves to III.
+   vii° resolves to iii.
 6. Prepare it, let it fall, never double it.

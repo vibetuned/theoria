@@ -20,7 +20,16 @@ MAJOR_FIGURES = {1: "I", 2: "ii", 3: "iii", 4: "IV", 5: "V", 6: "vi", 7: "viio"}
 MINOR_FIGURES = {1: "i", 2: "iio", 3: "III", 4: "iv", 5: "V", 6: "VI", 7: "viio"}
 MAJOR_SEVENTH_FIGURES = {1: "I7", 2: "ii7", 3: "iii7", 4: "IV7", 5: "V7", 6: "vi7"}
 MINOR_SEVENTH_FIGURES = {1: "i7", 2: "iiø7", 3: "III7", 4: "iv7", 5: "V7", 6: "VI7"}
-DEGREE_LABELS = {1: "I", 2: "II", 3: "III", 4: "IV", 5: "V", 6: "VI", 7: "VII"}
+# display labels use the modern case convention: case shows quality, ° marks
+# the diminished triads (Schoenberg's own all-uppercase labels are historic)
+MAJOR_LABELS = {1: "I", 2: "ii", 3: "iii", 4: "IV", 5: "V", 6: "vi", 7: "vii°"}
+MINOR_LABELS = {1: "i", 2: "ii°", 3: "III", 4: "iv", 5: "V", 6: "VI", 7: "vii°"}
+
+
+def degree_label(degree: int, key: str) -> str:
+    """Mode-aware roman numeral label for a scale degree."""
+    labels = MINOR_LABELS if is_minor(key) else MAJOR_LABELS
+    return labels[degree]
 
 
 def is_minor(key: str) -> bool:

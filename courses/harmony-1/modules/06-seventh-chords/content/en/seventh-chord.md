@@ -11,7 +11,7 @@ learned with VII, now applied to a whole family of chords:
 1. **prepared** — the seventh already stands, as a consonance, in the same
    voice in the chord before;
 2. **resolved** — it falls by step, while the root leaps a fourth upward:
-   II7 goes to V, V7 goes to I;
+   ii7 goes to V, V7 goes to I;
 3. **never doubled** — with four tones in four voices, every tone appears
    once.
 

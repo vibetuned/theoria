@@ -26,8 +26,8 @@ from theoria.notation.staff import grand_staff, place_satb
 PHRASE = (
     ("I", ("C3", "E4", "G4", "C5")),
     ("IV", ("F3", "A3", "F4", "C5")),
-    ("VII", ("B2", "D4", "F4", "D5")),
-    ("III", ("E3", "B3", "E4", "G5")),
+    ("vii°", ("B2", "D4", "F4", "D5")),
+    ("iii", ("E3", "B3", "E4", "G5")),
     ("I", ("C3", "C4", "E4", "G5")),
 )
 CHORD_X = (6.0, 13.0, 20.0, 27.0, 33.0)
@@ -105,7 +105,7 @@ class SeventhDegree(Scene):
         # {[5]} Checkpoint: resolution — F falls to E, the root leaps a fourth
         self.play(FadeOut(prep_caption))
         res_caption = Text(
-            "resolved: F falls to E — VII goes to III", font_size=26, color=BLUE_C
+            "resolved: F falls to E — vii° goes to iii", font_size=26, color=BLUE_C
         )
         res_caption.next_to(staves["bass"].lines, DOWN, buff=1.2)
         fall_arrow = Arrow(

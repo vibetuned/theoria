@@ -12,7 +12,7 @@ from __future__ import annotations
 import itertools
 
 from theoria.core import FourPartChord, Progression
-from theoria.core.harmony import DEGREE_LABELS, chord_tones
+from theoria.core.harmony import chord_tones, degree_label
 from theoria.core.pitches import pitch_class, semitones_between
 from theoria.rules.model import Severity, Violation
 from theoria.rules.schoenberg import (
@@ -52,9 +52,12 @@ def triad_tones(degree: int, key: str) -> tuple[tuple[int, int, int], dict[int, 
     return chord_tones(degree, key, seventh=False)
 
 
-def item_label(item) -> str:
+def item_label(item, key: str) -> str:
     degree, figure = _parse_item(item)
-    return DEGREE_LABELS[degree] + figure
+    label = degree_label(degree, key) + figure
+    if FIGURES[figure][0]:  # seventh chords on a diminished triad are half-dim
+        label = label.replace("°", "ø")
+    return label
 
 
 def _candidates(
@@ -220,7 +223,9 @@ def _ranked_voicings(
     pcs, names = chord_tones(degree, key, seventh=seventh)
     chord_pcs = set(pcs)
     bass_pc = pcs[bass_index]
-    label = DEGREE_LABELS[degree] + figure
+    label = degree_label(degree, key) + figure
+    if seventh:  # seventh chords on a diminished triad are half-diminished
+        label = label.replace("°", "ø")
     profiles = _count_profiles(degree, figure, pcs)
     options = {
         "bass": _candidates({bass_pc}, names, "bass", near["bass"], max_leap + 5),

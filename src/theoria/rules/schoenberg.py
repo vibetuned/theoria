@@ -198,15 +198,17 @@ RULES: dict[str, Rule] = {
 }
 
 _ROMAN_TO_DEGREE = {"I": 1, "II": 2, "III": 3, "IV": 4, "V": 5, "VI": 6, "VII": 7}
-_ROMAN_PATTERN = re.compile(r"^([IV]+)(7|6/5|6/4|4/3|6|2)?$")
+_ROMAN_PATTERN = re.compile(r"^([ivIV]+)[°ø]?(7|6/5|6/4|4/3|6|2)?$")
 _SEVENTH_FIGURES = ("7", "6/5", "4/3", "2")
 
 
 def _roman_parts(label: str | None) -> tuple[int, str] | None:
+    """Parse a roman label into (degree, figure). Case-insensitive (modern
+    labels use case for quality) and tolerant of the ° diminished mark."""
     match = _ROMAN_PATTERN.match(label or "")
-    if not match or match.group(1) not in _ROMAN_TO_DEGREE:
+    if not match or match.group(1).upper() not in _ROMAN_TO_DEGREE:
         return None
-    return _ROMAN_TO_DEGREE[match.group(1)], match.group(2) or ""
+    return _ROMAN_TO_DEGREE[match.group(1).upper()], match.group(2) or ""
 
 
 def _violation(rule_id: str, message: str, chord_index: int, voices=()) -> Violation:
@@ -479,14 +481,15 @@ def check_six_four(progression: Progression) -> list[Violation]:
 
 
 def check_dim5_treatment(progression: Progression) -> list[Violation]:
-    """Treatment of the diminished fifth in VII (chords labeled "VII"):
-    prepared in the same voice, resolved down by step, never doubled."""
+    """Treatment of the diminished fifth in root-position VII (labels VII or
+    vii°): prepared in the same voice, resolved down by step, never doubled."""
     violations = []
     tonic = progression.key[0].upper() + progression.key[1:]
     dim5_pc = (pitch_class(tonic) + 5) % 12  # the subdominant tone
     chords = progression.chords
     for i, chord in enumerate(chords):
-        if chord.roman != "VII":
+        parts = _roman_parts(chord.roman)
+        if parts != (7, ""):
             continue
         pitches = dict(zip(VOICES, chord.pitches()))
         carriers = [v for v in VOICES if pitch_class(pitches[v]) == dim5_pc]

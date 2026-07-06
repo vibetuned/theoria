@@ -160,13 +160,13 @@ class TheMinorKey(Scene):
 
 
 MINOR_TRIADS = (
-    ("I", ("A3", "C4", "E4"), "minor"),
-    ("II", ("B3", "D4", "F4"), "dim."),
+    ("i", ("A3", "C4", "E4"), "minor"),
+    ("ii°", ("B3", "D4", "F4"), "dim."),
     ("III", ("C4", "E4", "G4"), "major"),
-    ("IV", ("D4", "F4", "A4"), "minor"),
+    ("iv", ("D4", "F4", "A4"), "minor"),
     ("V", ("E4", "G#4", "B4"), "major"),
     ("VI", ("F4", "A4", "C5"), "major"),
-    ("VII", ("G#4", "B4", "D5"), "dim."),
+    ("vii°", ("G#4", "B4", "D5"), "dim."),
 )
 
 
@@ -302,7 +302,7 @@ class MinorConnections(Scene):
 # realize_phrase([1, (2, "7"), (5, "7"), 1], "a") — verified against the rules
 MINOR_SEVENTHS = (
     ("i", ("A2", "E4", "A4", "C5")),
-    ("II7", ("B2", "F4", "A4", "D5")),
+    ("iiø7", ("B2", "F4", "A4", "D5")),
     ("V7", ("E3", "E4", "G#4", "D5")),
     ("i", ("A3", "E4", "A4", "C5")),
 )

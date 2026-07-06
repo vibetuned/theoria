@@ -4,7 +4,7 @@
 Septakkorden untereinander). Original English prose.
 
 Seventh chords connect to each other most naturally along the ascending
-fourth: VI7 to II7 to V7 to I. Something beautiful happens in such a chain:
+fourth: vi7 to ii7 to V7 to I. Something beautiful happens in such a chain:
 when one seventh falls to its resolution, the tone it lands on — and the
 tones held around it — already prepare the next seventh. **The chain feeds
 itself.**
@@ -15,7 +15,7 @@ the root**. Complete and incomplete chords alternate, and the chain runs on.
 
 ## Narration (video: ConnectingSevenths)
 
-1. Seventh chords in a row, roots rising by fourths: VI7, II7, V7, I.
+1. Seventh chords in a row, roots rising by fourths: vi7, ii7, V7, I.
 2. Watch one voice: the seventh falls — and where it lands, the next
    seventh is already prepared. The chain feeds itself.
 3. The secret in the middle: one chord gives up its fifth and doubles the

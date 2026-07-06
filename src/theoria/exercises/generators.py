@@ -21,10 +21,8 @@ from music21.musicxml.m21ToXml import GeneralObjectExporter
 from theoria.core import Progression
 from theoria.core.pitches import semitones_between
 from theoria.exercises.model import Exercise, SourceRef
-from theoria.exercises.realize import (
-    DEGREE_LABELS,
-    realize_phrase,
-)
+from theoria.core.harmony import degree_label
+from theoria.exercises.realize import realize_phrase
 from theoria.rules import Severity, check_progression, classify_root_progression
 
 def _key_name(key: str) -> str:
@@ -78,7 +76,7 @@ def triad_spelling(key: str = "C", items: int = 8, seed: int = 1) -> Exercise:
     degrees = [rng.randint(1, 7) for _ in range(items)]
     worksheet, answer = [], []
     for i, degree in enumerate(degrees, start=1):
-        label = DEGREE_LABELS[degree]
+        label = degree_label(degree, key)
         (_, names) = triad_tones(degree, key)
         # close position stacked upward from the root in octave 4
         tones = list(names.values())
@@ -134,7 +132,7 @@ def chord_connection(key: str = "C", items: int = 6, seed: int = 1) -> Exercise:
 
     worksheet, answer = [], []
     for i, (degree, chord) in enumerate(zip(degrees, chords), start=1):
-        label = DEGREE_LABELS[degree]
+        label = degree_label(degree, key)
         pitches = list(chord.pitches())
         worksheet.append(_measure(i, label, pitches if i == 1 else None, key))
         answer.append(_measure(i, label, pitches, key))
@@ -181,7 +179,7 @@ def saetzchen(key: str = "C", items: int = 8, seed: int = 1) -> Exercise:
 
     worksheet, answer = [], []
     for i, (degree, chord) in enumerate(zip(degrees, chords), start=1):
-        label = DEGREE_LABELS[degree]
+        label = degree_label(degree, key)
         pitches = list(chord.pitches())
         worksheet.append(_measure(i, label, pitches if i == 1 else None, key))
         answer.append(_measure(i, label, pitches, key))
@@ -349,7 +347,7 @@ def vii_resolution(key: str = "C", items: int = 2, seed: int = 1) -> Exercise:
         if errors:
             raise RuntimeError(f"Generated answer violates rules: {errors}")
         for i, (degree, chord) in enumerate(zip(plan, chords)):
-            label = DEGREE_LABELS[degree]
+            label = degree_label(degree, key)
             pitches = list(chord.pitches())
             worksheet.append(
                 _measure(number, label, pitches if i == 0 else None, key)
@@ -406,7 +404,7 @@ def _labelled_plan_exercise(
         if errors:
             raise RuntimeError(f"Generated answer violates rules: {errors}")
         for i, (item, chord) in enumerate(zip(plan, chords)):
-            label = item_label(item)
+            label = item_label(item, key)
             pitches = list(chord.pitches())
             worksheet.append(_measure(number, label, pitches if i == 0 else None, key))
             answer.append(_measure(number, label, pitches, key))

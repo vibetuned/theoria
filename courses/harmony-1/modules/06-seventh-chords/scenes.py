@@ -240,8 +240,8 @@ class SeventhInversions(Scene):
 # comes out incomplete (doubled root, no fifth): the chain's practical secret
 CHAIN = (
     ("I", ("C3", "E4", "G4", "C5")),
-    ("VI7", ("A2", "E4", "G4", "C5")),
-    ("II7", ("D3", "D4", "F4", "C5")),
+    ("vi7", ("A2", "E4", "G4", "C5")),
+    ("ii7", ("D3", "D4", "F4", "C5")),
     ("V7", ("G3", "D4", "F4", "B4")),
     ("I", ("C3", "C4", "E4", "G4")),
 )
@@ -281,7 +281,7 @@ class ConnectingSevenths(Scene):
         # {[3]} Checkpoint: the practical secret — one chord goes incomplete
         self.play(FadeOut(caption))
         secret = Text(
-            "II7 gives up its fifth and doubles the root — the chain runs on",
+            "ii7 gives up its fifth and doubles the root — the chain runs on",
             font_size=26,
             color=ORANGE,
         )

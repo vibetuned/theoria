@@ -187,12 +187,12 @@ class HarmonicBand(Scene):
         self.play(FadeOut(band_label), FadeOut(step_label))
         entries = VGroup()
         for degree, shares in (
-            ("II", False),
-            ("III", True),
+            ("ii", False),
+            ("iii", True),
             ("IV", True),
             ("V", True),
-            ("VI", True),
-            ("VII", False),
+            ("vi", True),
+            ("vii°", False),
         ):
             color = BLUE_C if shares else GREY_B
             mark = "✓" if shares else "—"
