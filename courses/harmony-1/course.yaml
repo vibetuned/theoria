@@ -87,5 +87,5 @@ modules:
     status: in-progress
   - slug: 19-whole-tone
     title: "The whole-tone scale; five- and six-part chords; fourth chords"
-    book: { chapters: ["XX", "XXI", "XXII"], pages: "481-507" }
-    status: planned
+    book: { chapters: ["XX", "XXI", "XXII"], pages: "489-516" }
+    status: in-progress

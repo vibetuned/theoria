@@ -1681,6 +1681,104 @@ def turning_chord(key: str = "C", items: int = 1, seed: int = 1) -> Exercise:
     )
 
 
+# the whole-tone chord over the dominant root (all six tones) resolving
+# strictly — chromatic steps or held tones (ex. 326/327): bass down a
+# fifth, lowered tones fall, raised tones rise, the ninth steps down.
+# Toward the minor tonic the raised fifth simply holds: D# is Eb.
+_WT_PROTOTYPES = {
+    "major": {
+        "to I": (("G3", "C#4", "F4", "B4", "D#5", "A5"),
+                 ("C3", "C4", "E4", "C5", "E5", "G5")),
+        "to i": (("G3", "C#4", "F4", "B4", "D#5", "A5"),
+                 ("C3", "C4", "E-4", "C5", "E-5", "G5")),
+    },
+    "minor": {
+        "to i": (("G3", "C#4", "F4", "B4", "D#5", "A5"),
+                 ("C3", "C4", "E-4", "C5", "E-5", "G5")),
+    },
+}
+
+
+def whole_tone_dominant(key: str = "C", items: int = 2, seed: int = 1) -> Exercise:
+    """The whole-tone chord as a dominant (ch. XX): every tone of the scale
+    over the dominant root, resolving with strict dissonance treatment."""
+    minor = is_minor(key)
+    prototypes = _WT_PROTOTYPES["minor" if minor else "major"]
+    rng = random.Random(seed)
+    forms = [sorted(prototypes)[i % len(prototypes)] for i in range(items)]
+    rng.shuffle(forms)
+    anchor = "C3"  # both prototypes are C-rooted, whatever the mode
+    tonic_label = degree_label(1, key)
+    worksheet, answer, number = [], [], 1
+    for form in forms:
+        wt, tonic = prototypes[form]
+        for text, pitches in (("V(wt)", wt), (tonic_label, tonic)):
+            worksheet.append(_measure(number, text, None, key))
+            answer.append(
+                _measure(number, text, _transposed_prototype(pitches, anchor, key), key)
+            )
+            number += 1
+    return Exercise(
+        id=f"whole-tone-dominant-{key.lower()}-s{seed}-n{items}",
+        type="whole-tone-dominant",
+        title=f"The whole-tone dominant in {_key_name(key)}",
+        instructions=(
+            "Spell the whole-tone chord over the dominant root — all six "
+            "tones of the scale — and resolve it strictly: the bass falls a "
+            "fifth, lowered tones fall by semitone, raised tones rise, the "
+            "ninth steps down; toward the minor tonic the raised fifth "
+            "simply holds as the minor third."
+        ),
+        key=key,
+        seed=seed,
+        params={"items": items, "forms": forms},
+        sources=[
+            SourceRef(pages="497-499", note="Die Ganztonskala (ex. 326, 327)"),
+        ],
+        worksheet_musicxml=_score(worksheet),
+        answer_musicxml=_score(answer),
+    )
+
+
+def quartal_spelling(key: str = "C", items: int = 6, seed: int = 1) -> Exercise:
+    """Spell quartal chords (ch. XXI): perfect fourths stacked on a given
+    tone — three to six of them; eleven fourths would reach all twelve."""
+    from music21 import pitch as m21_pitch
+
+    rng = random.Random(seed)
+    scale = m21_key.Key(key).pitches[:7]
+    picks = [(rng.randrange(7), 3 + i % 4) for i in range(items)]
+    worksheet, answer = [], []
+    for number, (degree_index, size) in enumerate(picks, start=1):
+        root = m21_pitch.Pitch(f"{scale[degree_index].name}3")
+        stack = [root]
+        for _ in range(size - 1):
+            stack.append(stack[-1].transpose("P4"))
+        label = f"4ths ×{size} on {root.name.replace('-', '♭').replace('#', '♯')}"
+        worksheet.append(_measure(number, label, None, key))
+        answer.append(
+            _measure(number, label, [p.nameWithOctave for p in stack], key)
+        )
+    return Exercise(
+        id=f"quartal-spelling-{key.lower()}-s{seed}-n{items}",
+        type="quartal-spelling",
+        title=f"Quartal chords from {_key_name(key)}",
+        instructions=(
+            "Stack perfect fourths on the given tone — three to six of "
+            "them, spelled exactly, fourth over fourth. Stack eleven and "
+            "all twelve tones would sound."
+        ),
+        key=key,
+        seed=seed,
+        params={"items": items, "picks": [[d, s] for d, s in picks]},
+        sources=[
+            SourceRef(pages="506-509", note="Quarten-Akkorde (ex. 332-338)"),
+        ],
+        worksheet_musicxml=_score(worksheet),
+        answer_musicxml=_score(answer),
+    )
+
+
 GENERATORS = {
     "triad-spelling": triad_spelling,
     "chord-connection": chord_connection,
@@ -1714,4 +1812,6 @@ GENERATORS = {
     "dominant-ninth": dominant_ninth,
     "altered-dominant": altered_dominant,
     "turning-chord": turning_chord,
+    "whole-tone-dominant": whole_tone_dominant,
+    "quartal-spelling": quartal_spelling,
 }
