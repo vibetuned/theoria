@@ -70,7 +70,7 @@ modules:
   - slug: 15-modulation-3
     title: "Modulation III: to the 2nd, 5th and 6th circles — by way of stations"
     book: { chapters: ["XV"], pages: "342-371" }
-    status: planned
+    status: in-progress
   - slug: 16-chorale-and-nonchord-tones
     title: "Chorale harmonization and 'non-harmonic' tones"
     book: { chapters: ["XVI", "XVII"], pages: "372-416" }  # later pages OCR-unverified

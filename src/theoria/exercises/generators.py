@@ -1219,6 +1219,73 @@ def augmented_triad(key: str = "a", items: int = 2, seed: int = 1) -> Exercise:
     )
 
 
+# station journeys: total steps -> (old-key neutral prefix, station steps)
+_STATION_JOURNEYS = {
+    2: ([1, 6], 1),
+    -2: ([1, 6], -1),
+    5: ([1, 3], 4),
+    -5: ([1], -4),
+    6: ([1, 6], 3),
+    -6: ([1, 2], -3),
+}
+
+
+def modulation_stations(key: str = "C", items: int = 2, seed: int = 1) -> Exercise:
+    """The long journeys — 2nd, 5th and 6th circles — by division of the
+    road: touch an intermediate key with its dominant seventh, then travel
+    the remaining leg and cadence in the goal."""
+    from theoria.exercises.realize import item_label, realize_modulation
+
+    if is_minor(key):
+        raise ValueError("modulation-stations starts from major keys")
+    rng = random.Random(seed)
+    worksheet, answer = [], []
+    number = 1
+    journeys = []
+    for _ in range(items):
+        steps = rng.choice(sorted(_STATION_JOURNEYS))
+        prefix, station_steps = _STATION_JOURNEYS[steps]
+        station = circle_shift(key, station_steps)
+        to_key = circle_shift(key, steps)
+        segments = [
+            (key, prefix),
+            (station, [(5, "7"), 1]),
+            (to_key, [(5, "7"), 1, 4, 5, 1]),
+        ]
+        chords = realize_modulation(segments)
+        labels = [item_label(item, key) for item in prefix]
+        station_labels = [item_label(item, station) for item in [(5, "7"), 1]]
+        station_labels[0] = f"{_key_name(station)}: {station_labels[0]}"
+        goal_labels = [item_label(item, to_key) for item in [(5, "7"), 1, 4, 5, 1]]
+        goal_labels[0] = f"{_key_name(to_key)}: {goal_labels[0]}"
+        labels += station_labels + goal_labels
+        for i, (label, chord) in enumerate(zip(labels, chords)):
+            pitches = list(chord.pitches())
+            worksheet.append(_measure(number, label, pitches if i == 0 else None, key))
+            answer.append(_measure(number, label, pitches, key))
+            number += 1
+        journeys.append({"steps": steps, "station": station, "to_key": to_key})
+    return Exercise(
+        id=f"modulation-stations-{key.lower().replace('-', 'b')}-s{seed}-n{items}",
+        type="modulation-stations",
+        title=f"Long journeys from {_key_name(key)}, by way of stations",
+        instructions=(
+            "Realize each journey. Divide the road: reach an intermediate "
+            "key with its dominant seventh and touch its tonic — a station, "
+            "not a home — then take the second leg the same way and settle "
+            "the goal key with a full cadence."
+        ),
+        key=key,
+        seed=seed,
+        params={"items": items, "journeys": journeys},
+        sources=[
+            SourceRef(pages="342-371", note="Modulation in den II., V. und VI. Quintenzirkel: Zerlegung des Weges, Zwischentonarten"),
+        ],
+        worksheet_musicxml=_score(worksheet),
+        answer_musicxml=_score(answer),
+    )
+
+
 GENERATORS = {
     "triad-spelling": triad_spelling,
     "chord-connection": chord_connection,
@@ -1246,4 +1313,5 @@ GENERATORS = {
     "neapolitan": neapolitan,
     "augmented-sixth": augmented_sixth,
     "augmented-triad": augmented_triad,
+    "modulation-stations": modulation_stations,
 }
