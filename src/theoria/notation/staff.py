@@ -138,3 +138,40 @@ def place_satb(
             staff.place(glyph, x_ss - 1.3, step)
             extras.add(glyph)
     return heads, extras
+
+
+def system_scale(n_chords: int) -> float:
+    """Size heuristic for chord rows: shrink the system as the count grows
+    (full size up to 7 chords, 4/5 above that, 3/4 from 10, 2/3 from 13)."""
+    if n_chords <= 7:
+        return 1.0
+    if n_chords < 10:
+        return 0.8
+    if n_chords < 13:
+        return 0.75
+    return 0.65
+
+
+def grand_staff_for(
+    n_slots: int,
+    base_staff_space: float = 0.28,
+    usable_width: float = 13.0,
+    treble_y: float = 1.6,
+    bass_y: float = -0.2,
+    clef_margin_ss: float = 5.0,
+    right_margin_ss: float = 2.5,
+) -> tuple[dict[str, Staff], list[float]]:
+    """A grand staff sized for `n_slots` chord positions, plus the x
+    positions (staff spaces) that keep every chord inside the system.
+    Use this instead of hand-picking x values."""
+    staff_space = base_staff_space * system_scale(n_slots)
+    width_ss = usable_width / staff_space
+    staves = grand_staff(
+        width_ss=width_ss, staff_space=staff_space, treble_y=treble_y, bass_y=bass_y
+    )
+    span = width_ss - clef_margin_ss - right_margin_ss
+    if n_slots == 1:
+        xs = [clef_margin_ss + span / 2]
+    else:
+        xs = [clef_margin_ss + i * span / (n_slots - 1) for i in range(n_slots)]
+    return staves, xs

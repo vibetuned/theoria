@@ -21,16 +21,17 @@ from manimlib import (
 )
 
 from theoria.audio import add_chord_sequence_sound, add_pitches_sound
-from theoria.notation.staff import grand_staff, place_satb
+from theoria.notation.staff import grand_staff_for, place_satb
 
 
-def _grand(scene):
-    staves = grand_staff()
+def _grand(scene, n_slots):
+    """Grand staff sized for n chord slots; returns (staves, xs)."""
+    staves, xs = grand_staff_for(n_slots)
     scene.play(Write(staves["treble"].lines), Write(staves["bass"].lines))
     scene.play(
         Write(staves["treble"].clef("gClef")), Write(staves["bass"].clef("fClef"))
     )
-    return staves
+    return staves, xs
 
 
 def _chord(scene, staves, pitches, x, label_text, sound=True, duration=1.2):
@@ -88,21 +89,21 @@ class Cadences(Scene):
         # {[1]} Checkpoint: title
         title = Text("Closes and cadences", font_size=40).to_edge(UP)
         self.play(Write(title))
-        staves = _grand(self)
+        staves, xs = _grand(self, 9)
 
         # {[2]} Checkpoint: the full close, through IV and through ii
-        _, iv_extras = _phrase(self, staves, AUTH_IV, (4.0, 8.5, 13.0, 17.5))
+        _, iv_extras = _phrase(self, staves, AUTH_IV, xs[0:4])
         caption = Text(
             "the full close: subdominant side, dominant, home", font_size=26
         )
         caption.next_to(staves["bass"].lines, DOWN, buff=1.2)
         self.play(FadeIn(caption))
-        _, ii_extras = _phrase(self, staves, AUTH_II, (22.0, 26.5, 31.0, 35.5))
+        _, ii_extras = _phrase(self, staves, AUTH_II, xs[5:9])
         self.wait(0.8)
         self.play(FadeOut(caption), FadeOut(iv_extras), FadeOut(ii_extras))
 
         # {[3]} Checkpoint: the half close — a comma, not a period
-        _, half_extras = _phrase(self, staves, HALF, (6.0, 12.0, 18.0, 24.0))
+        _, half_extras = _phrase(self, staves, HALF, xs[1:8:2])
         half_caption = Text(
             "the half close rests on V: a comma, not a period",
             font_size=26,
@@ -114,7 +115,7 @@ class Cadences(Scene):
         self.play(FadeOut(half_caption), FadeOut(half_extras))
 
         # {[4]} Checkpoint: the plagal close — the Amen
-        _, plagal_extras = _phrase(self, staves, PLAGAL, (10.0, 17.0, 24.0), duration=1.3)
+        _, plagal_extras = _phrase(self, staves, PLAGAL, xs[2:7:2], duration=1.3)
         plagal_caption = Text(
             "the plagal close: IV to I — the Amen", font_size=26, color=BLUE_C
         )
@@ -140,7 +141,6 @@ DECEPTIVE = (
     ("V", ("G3", "B3", "D4", "G4")),
     ("I", ("C3", "C4", "E4", "G4")),
 )
-DECEPTIVE_X = (4.0, 9.0, 14.0, 19.5, 25.0, 30.0, 34.5)
 EXPECTED_I = ("C3", "E4", "G4", "C5")
 
 
@@ -149,7 +149,7 @@ class DeceptiveCadences(Scene):
         # {[1]} Checkpoint: title and the prepared cadence
         title = Text("The deceptive cadence", font_size=40).to_edge(UP)
         self.play(Write(title))
-        staves = _grand(self)
+        staves, DECEPTIVE_X = _grand(self, len(DECEPTIVE))
         chords = {}
         for (label_text, pitches), x in zip(DECEPTIVE[:3], DECEPTIVE_X[:3]):
             chords[x], _ = _chord(self, staves, pitches, x, label_text, duration=1.0)
@@ -209,7 +209,6 @@ CADENTIAL = (
     ("V", ("G3", "D4", "G4", "B4")),
     ("I", ("C3", "E4", "G4", "C5")),
 )
-CADENTIAL_X = (6.0, 13.0, 20.0, 27.0, 33.0)
 
 
 class SixFourInCadence(Scene):
@@ -217,7 +216,7 @@ class SixFourInCadence(Scene):
         # {[1]} Checkpoint: title and the phrase
         title = Text("The six-four in the cadence", font_size=40).to_edge(UP)
         self.play(Write(title))
-        staves = _grand(self)
+        staves, CADENTIAL_X = _grand(self, len(CADENTIAL))
         chords = {}
         for (label_text, pitches), x in zip(CADENTIAL, CADENTIAL_X):
             chords[x], _ = _chord(self, staves, pitches, x, label_text, duration=1.0)
@@ -231,14 +230,14 @@ class SixFourInCadence(Scene):
         )
         herald.next_to(staves["bass"].lines, DOWN, buff=1.2)
         stand_arrow = Arrow(
-            chords[20.0]["G3"].get_center(),
-            chords[27.0]["G3"].get_center(),
+            chords[CADENTIAL_X[2]]["G3"].get_center(),
+            chords[CADENTIAL_X[3]]["G3"].get_center(),
             buff=0.2,
             stroke_color=YELLOW,
         )
         self.play(
-            chords[20.0]["G3"].animate.set_color(YELLOW),
-            chords[27.0]["G3"].animate.set_color(YELLOW),
+            chords[CADENTIAL_X[2]]["G3"].animate.set_color(YELLOW),
+            chords[CADENTIAL_X[3]]["G3"].animate.set_color(YELLOW),
             FadeIn(stand_arrow),
             FadeIn(herald),
         )
@@ -247,8 +246,8 @@ class SixFourInCadence(Scene):
         # {[3]} Checkpoint: it settles into V, then home
         self.play(FadeOut(herald))
         settle_arrows = VGroup(
-            Arrow(chords[20.0]["C5"].get_center(), chords[27.0]["B4"].get_center(), buff=0.2, stroke_color=BLUE_C),
-            Arrow(chords[20.0]["E4"].get_center(), chords[27.0]["D4"].get_center(), buff=0.2, stroke_color=BLUE_C),
+            Arrow(chords[CADENTIAL_X[2]]["C5"].get_center(), chords[CADENTIAL_X[3]]["B4"].get_center(), buff=0.2, stroke_color=BLUE_C),
+            Arrow(chords[CADENTIAL_X[2]]["E4"].get_center(), chords[CADENTIAL_X[3]]["D4"].get_center(), buff=0.2, stroke_color=BLUE_C),
         )
         settle = Text("the upper voices settle — and home", font_size=26, color=BLUE_C)
         settle.next_to(staves["bass"].lines, DOWN, buff=1.2)
@@ -288,15 +287,16 @@ class FreerSeventh(Scene):
         # {[1]} Checkpoint: title
         title = Text("The freer seventh degree", font_size=40).to_edge(UP)
         self.play(Write(title))
-        staves = _grand(self)
+        staves, xs = _grand(self, 7)
 
         # {[2]} Checkpoint: in major — vii°6 passes between I and I6
         major_chords = {}
-        for (label_text, pitches), x in zip(VII6_MAJOR, (5.0, 10.5, 16.0)):
+        major_xs, minor_xs = xs[0:3], xs[4:7]
+        for (label_text, pitches), x in zip(VII6_MAJOR, major_xs):
             major_chords[x], _ = _chord(self, staves, pitches, x, label_text, duration=1.0)
         bass_arrows = VGroup(
-            Arrow(major_chords[5.0]["C3"].get_center(), major_chords[10.5]["D3"].get_center(), buff=0.2, stroke_color=BLUE_C),
-            Arrow(major_chords[10.5]["D3"].get_center(), major_chords[16.0]["E3"].get_center(), buff=0.2, stroke_color=BLUE_C),
+            Arrow(major_chords[major_xs[0]]["C3"].get_center(), major_chords[major_xs[1]]["D3"].get_center(), buff=0.2, stroke_color=BLUE_C),
+            Arrow(major_chords[major_xs[1]]["D3"].get_center(), major_chords[major_xs[2]]["E3"].get_center(), buff=0.2, stroke_color=BLUE_C),
         )
         caption = Text(
             "the bass walks by step — vii°6 passes, unprepared", font_size=26, color=BLUE_C
@@ -308,11 +308,11 @@ class FreerSeventh(Scene):
         # {[3]} Checkpoint: in minor — the leading tone still rises
         self.play(FadeOut(caption))
         minor_chords = {}
-        for (label_text, pitches), x in zip(VII6_MINOR, (22.0, 27.5, 33.0)):
+        for (label_text, pitches), x in zip(VII6_MINOR, minor_xs):
             minor_chords[x], _ = _chord(self, staves, pitches, x, label_text, duration=1.0)
         rise_arrow = Arrow(
-            minor_chords[27.5]["G#4"].get_center(),
-            minor_chords[33.0]["A4"].get_center(),
+            minor_chords[minor_xs[1]]["G#4"].get_center(),
+            minor_chords[minor_xs[2]]["A4"].get_center(),
             buff=0.2,
             stroke_color=ORANGE,
         )
@@ -323,8 +323,8 @@ class FreerSeventh(Scene):
         )
         minor_caption.next_to(staves["bass"].lines, DOWN, buff=1.2)
         self.play(
-            minor_chords[27.5]["G#4"].animate.set_color(ORANGE),
-            minor_chords[33.0]["A4"].animate.set_color(ORANGE),
+            minor_chords[minor_xs[1]]["G#4"].animate.set_color(ORANGE),
+            minor_chords[minor_xs[2]]["A4"].animate.set_color(ORANGE),
             FadeIn(rise_arrow),
             FadeIn(minor_caption),
         )

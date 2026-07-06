@@ -64,6 +64,11 @@ Harmonielehre, 3rd ed. 1922 — public domain German source).
 - **Scene divider comments** (required by the review plugin): every logical beat in
   a scene's `construct()` starts with `# {[N]} Checkpoint: <description>`, numbered
   sequentially from 1 within the scene. Never use ad-hoc divider comments.
+- **Chord-row layout**: never hand-pick x positions for chord rows on a grand
+  staff — use `grand_staff_for(n_slots)` (theoria.notation.staff), which sizes the
+  system by chord count (full size ≤7 chords, 4/5 above, 3/4 from 10, 2/3 from 13)
+  and returns in-bounds x positions. Hand-picked positions have already caused
+  notes rendered outside the system once.
 - **Early-chapter noteheads**: prefer SMuFL note-name noteheads (U+E150–E1AF,
   letter inside the head — `NamedNotehead` in `theoria.notation.glyphs`) when a
   lesson first introduces pitches; switch to plain noteheads once reading is assumed.

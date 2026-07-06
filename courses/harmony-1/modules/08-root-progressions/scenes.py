@@ -24,7 +24,7 @@ from manimlib import (
 from theoria.audio import add_chord_sequence_sound, add_pitches_sound
 from theoria.core.pitches import diatonic_steps_from
 from theoria.notation.glyphs import Notehead
-from theoria.notation.staff import Staff, grand_staff, place_satb
+from theoria.notation.staff import Staff, grand_staff, grand_staff_for, place_satb
 
 
 def _grand(scene):
@@ -247,7 +247,6 @@ DESIGN = (
     ("V", ("G2", "B3", "D4", "G4")),
     ("I", ("C3", "C4", "E4", "G4")),
 )
-DESIGN_X = (5.0, 11.0, 17.0, 23.0, 29.0, 34.0)
 TRANSITIONS = (
     ("descending", ORANGE),
     ("step", YELLOW),
@@ -262,7 +261,11 @@ class DesignYourPlan(Scene):
         # {[1]} Checkpoint: title
         title = Text("Design your own phrase", font_size=40).to_edge(UP)
         self.play(Write(title))
-        staves = _grand(self)
+        staves, DESIGN_X = grand_staff_for(len(DESIGN))
+        self.play(Write(staves["treble"].lines), Write(staves["bass"].lines))
+        self.play(
+            Write(staves["treble"].clef("gClef")), Write(staves["bass"].clef("fClef"))
+        )
 
         # {[2]} Checkpoint: the plan designed degree by degree, each judged
         labels = VGroup()
