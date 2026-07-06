@@ -72,6 +72,6 @@ Harmonielehre, 3rd ed. 1922 — public domain German source).
 - **Early-chapter noteheads**: prefer SMuFL note-name noteheads (U+E150–E1AF,
   letter inside the head — `NamedNotehead` in `theoria.notation.glyphs`) when a
   lesson first introduces pitches; switch to plain noteheads once reading is assumed.
-- **Languages**: English is the authored source (i18n content dirs). Pierre
+- **Languages**: English is the authored source (i18n content dirs). Pedro
   proofreads de/fr/es/en; any other target language is machine-translated. German
   matters for verifying Schoenberg quotations against the 1922 original.
