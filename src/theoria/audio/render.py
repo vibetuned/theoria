@@ -59,6 +59,12 @@ def add_pitches_sound(scene, pitches: list[str], duration: float = 1.0, qpm: flo
     scene.add_sound(str(_cached_wav([(0.0, tuple(pitches), duration)], qpm)))
 
 
+def add_events_sound(scene, events: list[Event], qpm: float = 60.0) -> None:
+    """Play explicit (start, pitches, duration) events (cached by content) —
+    for sub-chord rhythm: suspensions, passing tones, anticipations."""
+    scene.add_sound(str(_cached_wav([(s, tuple(p), d) for s, p, d in events], qpm)))
+
+
 def add_sequence_sound(
     scene, pitches: list[str], note_duration: float = 0.5, qpm: float = 60.0
 ) -> None:

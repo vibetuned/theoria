@@ -80,7 +80,7 @@ modules:
   - slug: 17-nonharmonic-tones
     title: "'Non-harmonic' tones: suspensions, passing tones, anticipation; ninth chords"
     book: { chapters: ["XVII", "XVIII"], pages: "396-443" }
-    status: planned
+    status: in-progress
   - slug: 18-schematics
     title: "Additions and schematic presentations (alterations, all connections, schemata)"
     book: { chapters: ["XIX"], pages: "445-480" }

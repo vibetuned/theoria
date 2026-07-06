@@ -140,6 +140,24 @@ def augmented_triad_tones(key: str) -> tuple[tuple[int, int, int], dict[int, str
     )
 
 
+def dominant_ninth_tones(
+    key: str, minor_ninth: bool | None = None
+) -> tuple[tuple[int, ...], dict[int, str]]:
+    """Tones of the dominant ninth chord, root upward (root, third, fifth,
+    seventh, ninth). The diatonic ninth is major in major and minor in minor;
+    minor_ninth=True borrows the lowered ninth in a major key (the tone the
+    diminished seventh is built from)."""
+    if minor_ninth is None:
+        minor_ninth = is_minor(key)
+    pcs, names = chord_tones(5, key, seventh=True)
+    ninth_source = key.lower() if minor_ninth else key
+    ninth = m21_key.Key(ninth_source).pitches[5]
+    return (
+        pcs + (ninth.pitchClass,),
+        {**names, ninth.pitchClass: ninth.name},
+    )
+
+
 def secondary_dominant_tones(
     target_degree: int, key: str, seventh: bool = False
 ) -> tuple[tuple[int, ...], dict[int, str]]:

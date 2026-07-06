@@ -1,5 +1,6 @@
 from theoria.audio.render import (
     add_chord_sequence_sound,
+    add_events_sound,
     add_pitches_sound,
     add_sequence_sound,
     events_to_wav,
@@ -8,6 +9,7 @@ from theoria.audio.render import (
 
 __all__ = [
     "add_chord_sequence_sound",
+    "add_events_sound",
     "add_pitches_sound",
     "add_sequence_sound",
     "events_to_wav",

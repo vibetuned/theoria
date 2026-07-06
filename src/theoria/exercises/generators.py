@@ -1373,6 +1373,167 @@ def chorale(key: str = "C", items: int = 8, seed: int = 1) -> Exercise:
     )
 
 
+# every plan approaches V7 through a chord containing its seventh (IV or ii),
+# so the suspension is prepared twice over: once as the V7's seventh, once
+# as a consonance before that
+_SUSPENSION_PLANS = [
+    [1, 4, (5, "7"), 1],
+    [1, 2, (5, "7"), 1],
+    [1, 6, 4, (5, "7"), 1],
+    [1, 4, 2, (5, "7"), 1],
+    [1, 3, 4, (5, "7"), 1],
+]
+
+
+def suspension(key: str = "C", items: int = 2, seed: int = 1) -> Exercise:
+    """Work a prepared 4–3 suspension into the close: the V7's seventh,
+    already in the right voice, is held over the tonic for half the measure
+    and then resolves down. The book refuses the decorate-a-skeleton drill —
+    this is the correction it allows: inventing the delay WITH the harmony."""
+    from theoria.exercises.realize import item_label
+
+    rng = random.Random(seed)
+    chosen = []
+    for _ in range(60):
+        if len(chosen) == items:
+            break
+        plan = rng.choice(_SUSPENSION_PLANS)
+        try:
+            chords = realize_phrase(plan, key)
+        except ValueError:
+            continue
+        seventh, tonic = chords[-2], chords[-1]
+        voice = next(
+            i
+            for i in range(1, 4)
+            if semitones_between(tonic.pitches()[i], seventh.pitches()[i]) in (1, 2)
+        )
+        held = seventh.pitches()[voice]
+        resolution = tonic.pitches()[voice]
+        suspended = list(tonic.pitches())
+        suspended[voice] = held
+        # the law: the resolution tone must not sound against the suspension
+        if any(
+            p[:-1] == resolution[:-1] for i, p in enumerate(suspended) if i != voice
+        ):
+            continue
+        chosen.append((plan, chords, tuple(suspended)))
+    if len(chosen) < items:
+        raise RuntimeError(f"No suspension-ready plans found (seed {seed})")
+    worksheet, answer, number = [], [], 1
+    for plan, chords, suspended in chosen:
+        for i, (item, chord) in enumerate(zip(plan, chords)):
+            label = item_label(item, key)
+            pitches = list(chord.pitches())
+            last = i == len(plan) - 1
+            if last:
+                measure = stream.Measure(number=number)
+                measure.insert(0, expressions.TextExpression(f"{label} 4—3"))
+                measure.append(m21_chord.Chord(list(suspended), quarterLength=2.0))
+                measure.append(m21_chord.Chord(pitches, quarterLength=2.0))
+                answer.append(measure)
+                worksheet.append(_measure(number, f"{label} 4—3", None, key))
+            else:
+                worksheet.append(
+                    _measure(number, label, pitches if i == 0 else None, key)
+                )
+                answer.append(_measure(number, label, pitches, key))
+            number += 1
+    return Exercise(
+        id=f"suspension-{key.lower()}-s{seed}-n{items}",
+        type="suspension",
+        title=f"A suspension at the close in {_key_name(key)}",
+        instructions=(
+            "Realize each phrase; at the close, hold the V7's seventh over "
+            "the tonic for half the measure, then resolve it down by step "
+            "(4—3). The suspension is prepared (same voice in V7), and the "
+            "resolution tone must not sound in another voice against it. "
+            "The aim is to invent the delay with the harmony, not to "
+            "decorate a finished phrase."
+        ),
+        key=key,
+        seed=seed,
+        params={
+            "items": items,
+            "plans": [
+                [list(p) if isinstance(p, tuple) else p for p in plan]
+                for plan, _, _ in chosen
+            ],
+        },
+        sources=[
+            SourceRef(pages="424-429", note="Vorhalt, Doppelvorhalt usw."),
+        ],
+        worksheet_musicxml=_score(worksheet),
+        answer_musicxml=_score(answer),
+    )
+
+
+# V9 -> I in four voices, fifth omitted (the book: really five to six voices;
+# with the fifth kept, fifth and ninth fall in parallel fifths — "Achtung,
+# Quinten!"). Prototypes in C / a, transposed with spelling preserved.
+_NINTH_PROTOTYPES = {
+    "major": {
+        "V9": (("G2", "B3", "F4", "A4"), ("C3", "C4", "E4", "G4")),
+        "Vb9": (("G2", "B3", "F4", "A-4"), ("C3", "C4", "E4", "G4")),
+    },
+    "minor": {
+        "V9": (("E2", "G#3", "D4", "F4"), ("A2", "A3", "C4", "E4")),
+    },
+}
+
+
+def dominant_ninth(key: str = "C", items: int = 2, seed: int = 1) -> Exercise:
+    """The stepchild of the system: spell the dominant ninth and resolve it
+    like a seventh chord — dissonances fall, root leaps a fourth up."""
+    from music21 import interval as m21_interval
+    from music21 import pitch as m21_pitch
+
+    minor = is_minor(key)
+    prototypes = _NINTH_PROTOTYPES["minor" if minor else "major"]
+    rng = random.Random(seed)
+    forms = [sorted(prototypes)[i % len(prototypes)] for i in range(items)]
+    rng.shuffle(forms)
+    tonic_letter = key[0].upper() + key[1:]
+    octave = 2 if tonic_letter[0] in ("A", "B") else 3
+    anchor = "A2" if minor else "C3"
+    shift = m21_interval.Interval(
+        m21_pitch.Pitch(anchor), m21_pitch.Pitch(f"{tonic_letter}{octave}")
+    )
+
+    def transposed(pitches):
+        return [m21_pitch.Pitch(p).transpose(shift).nameWithOctave for p in pitches]
+
+    tonic_label = degree_label(1, key)
+    worksheet, answer, number = [], [], 1
+    for form in forms:
+        ninth, tonic = prototypes[form]
+        label = form.replace("b9", "♭9")
+        for text, pitches in ((label, ninth), (tonic_label, tonic)):
+            worksheet.append(_measure(number, text, None, key))
+            answer.append(_measure(number, text, transposed(pitches), key))
+            number += 1
+    return Exercise(
+        id=f"dominant-ninth-{key.lower()}-s{seed}-n{items}",
+        type="dominant-ninth",
+        title=f"The dominant ninth in {_key_name(key)}",
+        instructions=(
+            "Spell the dominant ninth (fifth omitted in four voices) and "
+            "resolve it like a seventh chord: the ninth and seventh fall by "
+            "step, the third rises, the root leaps a fourth up. With the "
+            "fifth kept, fifth and ninth would fall in parallel fifths — "
+            "watch the fifths."
+        ),
+        key=key,
+        seed=seed,
+        params={"items": items, "forms": forms},
+        sources=[
+            SourceRef(pages="439-443", note="Einiges über Nonen-Akkorde"),
+        ],
+        worksheet_musicxml=_score(worksheet),
+        answer_musicxml=_score(answer),
+    )
+
+
 GENERATORS = {
     "triad-spelling": triad_spelling,
     "chord-connection": chord_connection,
@@ -1402,4 +1563,6 @@ GENERATORS = {
     "augmented-triad": augmented_triad,
     "modulation-stations": modulation_stations,
     "chorale": chorale,
+    "suspension": suspension,
+    "dominant-ninth": dominant_ninth,
 }
