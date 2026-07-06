@@ -42,7 +42,7 @@ modules:
   - slug: 08-root-progressions
     title: "Root progressions and connections without a common tone"
     book: { chapters: ["VI", "VII"], pages: "137-153" }
-    status: planned
+    status: in-progress
   - slug: 09-cadences
     title: "Closes and cadences; the deceptive cadence; the cadential six-four"
     book: { chapters: ["VII"], pages: "153-177" }

@@ -28,10 +28,14 @@ def test_connections_are_rule_abiding(key, pair):
     violations = check_chord(second, key) + check_connection(first, second, key)
     errors = [v for v in violations if v.severity == Severity.ERROR]
     assert errors == []
-    # root position with doubled root
-    (root, _, _), _ = triad_tones(pair[1], key)
+    # root position; root doubled (or the third, the permitted fallback)
+    (root, third, _), _ = triad_tones(pair[1], key)
     assert pitch_class(second.bass) == root
-    assert sum(1 for p in second.pitches() if pitch_class(p) == root) == 2
+    counts = {
+        pc: sum(1 for p in second.pitches() if pitch_class(p) == pc)
+        for pc in (root, third)
+    }
+    assert counts[root] == 2 or counts[third] == 2
 
 
 @pytest.mark.parametrize("key", ["C", "A"])

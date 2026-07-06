@@ -202,7 +202,11 @@ def _count_profiles(degree: int, figure: str, pcs: tuple) -> list[dict[int, int]
     elif figure == "6/4":
         doubled_options = [fifth]
     else:
-        doubled_options = [root]
+        # third-doubling as fallback: "es ist überflüssig, die Terz zu
+        # verdoppeln; hier wird es aber notwendig" — needed e.g. for the
+        # deceptive V-VI, where contrary motion + the rising leading tone
+        # leave no root to double
+        doubled_options = [root, third]
     return [
         {pc: (2 if pc == doubled else 1) for pc in (root, third, fifth)}
         for doubled in doubled_options

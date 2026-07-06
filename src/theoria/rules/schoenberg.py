@@ -194,6 +194,17 @@ RULES: dict[str, Rule] = {
                 "natural sixth and the raised seventh degree.",
             ),
         ),
+        Rule(
+            rule_id="SCH-CONTRARY",
+            title="No-common-tone connection without contrary motion",
+            severity=Severity.ERROR,
+            citation=Citation(
+                pages="137-139",
+                note="Verbindung von Akkorden, die kein harmonisches Band "
+                "haben: the upper voices move in contrary motion to the "
+                "bass, each by the shortest way.",
+            ),
+        ),
     )
 }
 
@@ -301,6 +312,30 @@ def check_connection(
                 index,
             )
         )
+
+    # no common tone: every upper voice moves contrary to the bass — except
+    # Wendepunkt carriers, whose prescribed path wins (the deceptive V-VI in
+    # minor: the raised seventh rises with the rising bass, and the third of
+    # VI is doubled)
+    if not common:
+        wendepunkt_pcs = set()
+        if is_minor(key):
+            tonic_pc = pitch_class(key[0].upper() + key[1:])
+            wendepunkt_pcs = {(tonic_pc + off) % 12 for off in (-1, -2, -3, -4)}
+        bass_motion = semitones_between(first_pitches["bass"], second_pitches["bass"])
+        for voice in ("tenor", "alto", "soprano"):
+            if pitch_class(first_pitches[voice]) in wendepunkt_pcs:
+                continue
+            motion = semitones_between(first_pitches[voice], second_pitches[voice])
+            if bass_motion == 0 or motion * bass_motion > 0:
+                violations.append(
+                    _violation(
+                        "SCH-CONTRARY",
+                        f"{voice} moves with the bass in a no-common-tone connection",
+                        index,
+                        (voice,),
+                    )
+                )
 
     # shortest way: upper voices should not leap beyond a fourth
     for voice in ("tenor", "alto", "soprano"):

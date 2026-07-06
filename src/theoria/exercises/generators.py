@@ -643,6 +643,142 @@ def minor_scale_forms(key: str = "a", items: int = 1, seed: int = 1) -> Exercise
     )
 
 
+def no_band_connection(key: str = "C", items: int = 2, seed: int = 1) -> Exercise:
+    """Connections without a common tone (degrees a second apart): the upper
+    voices move in contrary motion to the bass, each by the shortest way."""
+    return _template_exercise(
+        exercise_type="no-band-connection",
+        title=f"Connections without a common tone in {_key_name(key)}",
+        instructions=(
+            "Realize each phrase. Where two chords share no tone (roots a "
+            "second apart), every upper voice moves in contrary motion to "
+            "the bass, each to the nearest chord tone. In minor, mind the "
+            "turning points — the leading tone may rise with the bass, and "
+            "the deceptive V-VI doubles the third of VI."
+        ),
+        templates=[
+            [1, 4, 5, 1],
+            [1, 5, 6, 4, 5, 1],
+            [1, 2, 5, 1],
+            [1, 4, 5, 6, 2, 5, 1],
+        ],
+        pages="137-139",
+        note="Verbindung von Akkorden, die kein harmonisches Band haben",
+        key=key,
+        items=items,
+        seed=seed,
+    )
+
+
+# Schoenberg's root-progression guidance (pp. 140-153): ascending progressions
+# freely; steps welcome; a descending progression is embedded (followed by an
+# ascending one); avoid monotony. Weights favor that mix.
+_PLAN_WEIGHTS = {3: 4, 5: 2, 1: 2, 6: 2, 4: 1, 2: 1}  # diff mod 7 -> weight
+
+
+def _design_model_plan(rng: random.Random, length: int, close: int) -> list[int]:
+    """A model plan honoring the design guidance: begins and ends on I,
+    closes over `close` (IV or V), never two descending progressions in a
+    row, at least one step progression."""
+    for _ in range(300):
+        degrees = [1]
+        previous_descending = False
+        while len(degrees) < length - 2:
+            current = degrees[-1]
+            diffs = list(_PLAN_WEIGHTS)
+            weights = [
+                0
+                if (previous_descending and classify_root_progression(current, (current + d - 1) % 7 + 1) == "descending")
+                or (current + d - 1) % 7 + 1 == 7
+                else _PLAN_WEIGHTS[d]
+                for d in diffs
+            ]
+            if not any(weights):
+                break
+            diff = rng.choices(diffs, weights=weights)[0]
+            nxt = (current + diff - 1) % 7 + 1
+            previous_descending = classify_root_progression(current, nxt) == "descending"
+            degrees.append(nxt)
+        else:
+            plan = degrees + [close, 1]
+            transitions = [
+                classify_root_progression(a, b) for a, b in zip(plan, plan[1:])
+            ]
+            if "step" not in transitions:
+                continue
+            if any(
+                a == b == "descending" for a, b in zip(transitions, transitions[1:])
+            ):
+                continue
+            try:
+                realize_phrase(plan, "C")
+            except ValueError:
+                continue
+            return plan
+    raise RuntimeError("No model plan found")
+
+
+def plan_design(key: str = "C", items: int = 8, seed: int = 1) -> Exercise:
+    """The pupil designs the degree plan (Schoenberg's method: the pupil
+    chooses the chord sequence). The worksheet gives only the first chord and
+    the constraints; the answer key is ONE model solution — the piano app
+    should treat other rule-abiding solutions as equally valid."""
+    rng = random.Random(seed)
+    close = rng.choice([4, 5])
+    plan = _design_model_plan(rng, items, close)
+    chords = realize_phrase(plan, key)
+    progression = Progression(key=key, chords=tuple(chords))
+    errors = [
+        v for v in check_progression(progression) if v.severity == Severity.ERROR
+    ]
+    if errors:
+        raise RuntimeError(f"Model answer violates rules: {errors}")
+
+    worksheet, answer = [], []
+    for i, (degree, chord) in enumerate(zip(plan, chords), start=1):
+        label = degree_label(degree, key)
+        pitches = list(chord.pitches())
+        # the worksheet shows NO degree labels except the endpoints: the
+        # design is the student's
+        given_label = label if i in (1, len(plan)) else "?"
+        worksheet.append(
+            _measure(i, given_label, pitches if i == 1 else None, key)
+        )
+        answer.append(_measure(i, label, pitches, key))
+    transitions = [classify_root_progression(a, b) for a, b in zip(plan, plan[1:])]
+    return Exercise(
+        id=f"plan-design-{key.lower()}-s{seed}-n{items}",
+        type="plan-design",
+        title=f"Design your own phrase in {_key_name(key)}",
+        instructions=(
+            f"Design a degree plan of {items} chords and realize it in four "
+            "parts. Rules of the game: begin and end on I; close with IV-I "
+            "or V-I; use mostly ascending progressions (a fourth up or a "
+            "third down); use at least one step progression; never two "
+            "descending progressions in a row. The answer key shows ONE "
+            "model solution — yours may differ and still be right."
+        ),
+        key=key,
+        seed=seed,
+        params={
+            "items": items,
+            "model_plan": plan,
+            "model_transitions": transitions,
+            "constraints": {
+                "begin_end": 1,
+                "close": close,
+                "min_step_progressions": 1,
+                "no_consecutive_descending": True,
+            },
+        },
+        sources=[
+            SourceRef(pages="140-153", note="Anweisungen zur Erzielung günstiger Folgen; the pupil designs the sequence (ch. II, pp. 8-13)"),
+        ],
+        worksheet_musicxml=_score(worksheet),
+        answer_musicxml=_score(answer),
+    )
+
+
 GENERATORS = {
     "triad-spelling": triad_spelling,
     "chord-connection": chord_connection,
@@ -656,4 +792,6 @@ GENERATORS = {
     "seventh-inversions": seventh_inversions,
     "seventh-chains": seventh_chains,
     "minor-scale-forms": minor_scale_forms,
+    "no-band-connection": no_band_connection,
+    "plan-design": plan_design,
 }
