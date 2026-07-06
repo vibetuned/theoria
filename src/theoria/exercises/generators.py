@@ -21,7 +21,15 @@ from music21.musicxml.m21ToXml import GeneralObjectExporter
 from theoria.core import Progression
 from theoria.core.pitches import semitones_between
 from theoria.exercises.model import Exercise, SourceRef
-from theoria.core.harmony import degree_label
+from theoria.core.harmony import (
+    degree_label,
+    is_minor,
+    key_down_fifth,
+    key_up_fifth,
+    neutral_degrees,
+    pivot_degree,
+    relative_key,
+)
 from theoria.exercises.realize import realize_phrase
 from theoria.rules import Severity, check_progression, classify_root_progression
 
@@ -848,6 +856,119 @@ def freer_vii(key: str = "C", items: int = 2, seed: int = 1) -> Exercise:
     )
 
 
+# verified seam templates per (direction, mode): (old-key items, new-key items)
+_MODULATION_TEMPLATES = {
+    ("up", False): [
+        ([1, 6], [5, 1, 4, (1, "6/4"), 5, 1]),
+        ([1, 3], [5, 1, 4, 5, 1]),
+        ([1, 5, 6], [5, 1, 4, (1, "6/4"), 5, 1]),
+    ],
+    ("up", True): [
+        ([1, 3, 1], [5, 1, 4, 5, 1]),
+    ],
+    ("down", False): [
+        ([1, 6], [(7, "6"), 1, 4, 5, 1]),
+        ([1, 4], [(7, "6"), 1, 4, (1, "6/4"), 5, 1]),
+    ],
+    ("down", True): [
+        ([1, 6], [5, 1, 4, 5, 1]),
+    ],
+    ("relative", False): [
+        ([1, 6], [5, 1, 4, 5, 1]),
+        ([1, 2, 6], [5, 1, 4, 5, 1]),
+    ],
+    ("relative", True): [
+        ([1, 3], [5, 1, 4, 5, 1]),
+        ([1, 6, 3], [5, 1, 4, (1, "6/4"), 5, 1]),
+    ],
+}
+_TARGET_OF = {
+    "up": key_up_fifth,
+    "down": key_down_fifth,
+    "relative": relative_key,
+}
+
+
+def _modulation(direction: str, key: str, items: int, seed: int) -> Exercise:
+    """Schoenberg's three-phase modulation (p. 186): neutral chords in the
+    old key, the modulatory means (first foreign chord), cadence in the new
+    key. The pivot chord carries both names."""
+    from theoria.exercises.realize import item_label, realize_modulation
+
+    rng = random.Random(seed)
+    to_key = _TARGET_OF[direction](key)
+    templates = _MODULATION_TEMPLATES[(direction, is_minor(key))]
+
+    worksheet, answer = [], []
+    number = 1
+    plans_recorded, pivots_recorded = [], []
+    for _ in range(items):
+        old_items, new_items = rng.choice(templates)
+        segments = [(key, old_items), (to_key, new_items)]
+        chords = realize_modulation(segments)
+
+        seam_degree, _ = old_items[-1] if isinstance(old_items[-1], tuple) else (old_items[-1], "")
+        pivot = pivot_degree(seam_degree, key, to_key)
+        labels = [item_label(item, key) for item in old_items]
+        if pivot is not None:
+            labels[-1] = f"{labels[-1]} = {degree_label(pivot, to_key)}"
+        new_labels = [item_label(item, to_key) for item in new_items]
+        new_labels[0] = f"{_key_name(to_key)}: {new_labels[0]}"
+        labels += new_labels
+
+        for i, (label, chord) in enumerate(zip(labels, chords)):
+            pitches = list(chord.pitches())
+            worksheet.append(_measure(number, label, pitches if i == 0 else None, key))
+            answer.append(_measure(number, label, pitches, key))
+            number += 1
+        plans_recorded.append(
+            {
+                "old": [list(p) if isinstance(p, tuple) else p for p in old_items],
+                "new": [list(p) if isinstance(p, tuple) else p for p in new_items],
+            }
+        )
+        pivots_recorded.append(pivot)
+
+    return Exercise(
+        id=f"modulation-{direction}-{key.lower().replace('-', 'b')}-s{seed}-n{items}",
+        type=f"modulation-{direction}",
+        title=f"Modulation from {_key_name(key)} to {_key_name(to_key)}",
+        instructions=(
+            "Realize each modulation in three phases: neutral chords that "
+            "belong to both keys; the modulatory means — the first chord "
+            "foreign to the old key; then a full cadence in the new key. "
+            "The pivot chord is named in both keys."
+        ),
+        key=key,
+        seed=seed,
+        params={
+            "items": items,
+            "from_key": key,
+            "to_key": to_key,
+            "direction": direction,
+            "plans": plans_recorded,
+            "pivots": pivots_recorded,
+        },
+        sources=[
+            SourceRef(pages="182-212", note="Modulation: das Saetzchen zerfaellt in drei Teile (p. 186)"),
+        ],
+        worksheet_musicxml=_score(worksheet),
+        answer_musicxml=_score(answer),
+    )
+
+
+def modulation_up(key: str = "C", items: int = 2, seed: int = 1) -> Exercise:
+    return _modulation("up", key, items, seed)
+
+
+def modulation_down(key: str = "C", items: int = 2, seed: int = 1) -> Exercise:
+    return _modulation("down", key, items, seed)
+
+
+def modulation_relative(key: str = "C", items: int = 2, seed: int = 1) -> Exercise:
+    return _modulation("relative", key, items, seed)
+
+
 GENERATORS = {
     "triad-spelling": triad_spelling,
     "chord-connection": chord_connection,
@@ -865,4 +986,7 @@ GENERATORS = {
     "plan-design": plan_design,
     "cadences": cadences,
     "freer-vii": freer_vii,
+    "modulation-up": modulation_up,
+    "modulation-down": modulation_down,
+    "modulation-relative": modulation_relative,
 }

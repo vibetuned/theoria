@@ -48,9 +48,9 @@ modules:
     book: { chapters: ["VII", "VIII"], pages: "153-181" }
     status: in-progress
   - slug: 10-modulation-1
-    title: "Modulation I: the first circle of fifths"
+    title: "Modulation I: the circle of fifths and the first journeys"
     book: { chapters: ["IX"], pages: "182-212" }
-    status: planned
+    status: in-progress
   - slug: 11-secondary-dominants
     title: "Secondary dominants and the diminished seventh chord"
     book: { chapters: ["X"], pages: "213-245" }

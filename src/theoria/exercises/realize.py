@@ -284,3 +284,85 @@ def _ranked_voicings(
         raise ValueError(f"No rule-abiding voicing found for {label} in {key}")
     scored.sort(key=lambda entry: entry[0])
     return [chord for _, chord in scored]
+
+
+def realize_modulation(
+    segments: list[tuple[str, list]], beam: int = 8
+) -> list[FourPartChord]:
+    """Realize a plan that changes key: `segments` is a list of
+    (key, plan items) — Schoenberg's scheme puts the neutral chords in the
+    old key's segment, then the modulatory means and cadence in the new
+    key's segment. Each chord is voiced and validated under its own
+    segment's key; the seam connection is checked under the arriving key.
+    """
+    flat: list[tuple[str, object]] = [
+        (key, item) for key, items in segments for item in items
+    ]
+    if not flat:
+        return []
+    last_key, last_item = flat[-1]
+    last_degree, last_figure = _parse_item(last_item)
+    if last_degree == 7 or last_figure == "6/4" or FIGURES[last_figure][0]:
+        raise ValueError("A modulation must end on a stable chord in the goal key")
+
+    def segment_errors(chords: list[FourPartChord]) -> list[Violation]:
+        """Validate every same-key run (with one chord of overlap into the
+        previous run so cross-seam contexts are seen) under the run's key."""
+        errors: list[Violation] = []
+        start = 0
+        while start < len(chords):
+            run_key = flat[start][0]
+            end = start
+            while end + 1 < len(chords) and flat[end + 1][0] == run_key:
+                end += 1
+            window = chords[max(0, start - 1) : end + 1]
+            sub = Progression(key=run_key, chords=tuple(window))
+            last_index = len(window) - 1
+            is_global_tail = end == len(chords) - 1
+            for violation in (
+                check_dim5_treatment(sub)
+                + check_six_four(sub)
+                + check_seventh_treatment(sub)
+                + check_wendepunkte(sub)
+            ):
+                if violation.severity != Severity.ERROR:
+                    continue
+                if (
+                    is_global_tail
+                    and violation.chord_index == last_index
+                    and violation.rule_id in _NEEDS_SUCCESSOR
+                ):
+                    continue
+                errors.append(violation)
+            start = end + 1
+        return errors
+
+    def dfs(chords: list[FourPartChord], index: int) -> list[FourPartChord] | None:
+        if index == len(flat):
+            return chords
+        key, item = flat[index]
+        previous = chords[-1] if chords else None
+        near = (
+            dict(zip(("bass", "tenor", "alto", "soprano"), previous.pitches()))
+            if previous
+            else _CENTERS
+        )
+        try:
+            candidates = _ranked_voicings(
+                item, key, near, 7 if previous else 9, previous
+            )
+        except ValueError:
+            return None
+        for candidate in candidates[:beam]:
+            extended = chords + [candidate]
+            if segment_errors(extended):
+                continue
+            result = dfs(extended, index + 1)
+            if result is not None:
+                return result
+        return None
+
+    result = dfs([], 0)
+    if result is None:
+        raise ValueError(f"No rule-abiding realization for modulation {segments}")
+    return result

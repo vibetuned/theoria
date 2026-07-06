@@ -36,6 +36,55 @@ def is_minor(key: str) -> bool:
     return key[0].islower()
 
 
+def key_up_fifth(key: str) -> str:
+    """One circle-of-fifths step up (C→G, a→e), mode preserved."""
+    from music21 import interval as m21_interval
+    from music21 import pitch as m21_pitch
+
+    tonic = m21_interval.Interval("P5").transposePitch(
+        m21_pitch.Pitch(key[0].upper() + key[1:])
+    )
+    return tonic.name.lower() if is_minor(key) else tonic.name
+
+
+def key_down_fifth(key: str) -> str:
+    """One circle-of-fifths step down (C→F, a→d), mode preserved."""
+    from music21 import interval as m21_interval
+    from music21 import pitch as m21_pitch
+
+    tonic = m21_interval.Interval("P-5").transposePitch(
+        m21_pitch.Pitch(key[0].upper() + key[1:])
+    )
+    return tonic.name.lower() if is_minor(key) else tonic.name
+
+
+def relative_key(key: str) -> str:
+    """The relative key sharing the signature (C→a, a→C)."""
+    from music21 import interval as m21_interval
+    from music21 import pitch as m21_pitch
+
+    tonic = m21_pitch.Pitch(key[0].upper() + key[1:])
+    if is_minor(key):
+        return m21_interval.Interval("m3").transposePitch(tonic).name
+    return m21_interval.Interval("m-3").transposePitch(tonic).name.lower()
+
+
+def pivot_degree(degree: int, from_key: str, to_key: str) -> int | None:
+    """The degree this triad becomes in `to_key`, if it is diatonic there
+    (minor keys use the pupil's harmonic forms). None if foreign."""
+    pcs = set(chord_tones(degree, from_key)[0])
+    for candidate in range(1, 8):
+        if set(chord_tones(candidate, to_key)[0]) == pcs:
+            return candidate
+    return None
+
+
+def neutral_degrees(from_key: str, to_key: str) -> list[int]:
+    """Degrees of `from_key` whose triads are diatonic in both keys —
+    Schoenberg's neutral chords, the first phase of a modulation."""
+    return [d for d in range(1, 8) if pivot_degree(d, from_key, to_key) is not None]
+
+
 def chord_tones(
     degree: int, key: str, seventh: bool = False
 ) -> tuple[tuple[int, ...], dict[int, str]]:
