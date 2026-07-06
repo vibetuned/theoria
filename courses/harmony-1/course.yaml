@@ -56,14 +56,22 @@ modules:
     book: { chapters: ["X", "XI"], pages: "213-252" }
     status: in-progress
   - slug: 12-modulation-2
-    title: "Modulation II: farther circles, the minor subdominant, the Neapolitan"
-    book: { chapters: ["XII", "XIII"], pages: "253-287" }
+    title: "Modulation II: the third and fourth circles"
+    book: { chapters: ["XII"], pages: "253-269" }
+    status: in-progress
+  - slug: 13-minor-subdominant
+    title: "Relations to the minor subdominant; the Neapolitan sixth"
+    book: { chapters: ["XIII"], pages: "270-287" }
     status: planned
-  - slug: 13-frontiers
+  - slug: 14-frontiers
     title: "At the frontiers of tonality: augmented and vagrant chords"
     book: { chapters: ["XIV"], pages: "288-341" }
     status: planned
-  - slug: 14-chorale-and-nonchord-tones
+  - slug: 15-modulation-3
+    title: "Modulation III: to the 2nd, 5th and 6th circles — by way of stations"
+    book: { chapters: ["XV"], pages: "342-371" }
+    status: planned
+  - slug: 16-chorale-and-nonchord-tones
     title: "Chorale harmonization and 'non-harmonic' tones"
-    book: { chapters: ["XVI", "XVII"], pages: "" }  # pages OCR-unverified
+    book: { chapters: ["XVI", "XVII"], pages: "372-416" }  # later pages OCR-unverified
     status: planned

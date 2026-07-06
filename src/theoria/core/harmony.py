@@ -58,6 +58,14 @@ def key_down_fifth(key: str) -> str:
     return tonic.name.lower() if is_minor(key) else tonic.name
 
 
+def circle_shift(key: str, steps: int) -> str:
+    """`steps` circle-of-fifths steps from a key (positive = sharpward)."""
+    result = key
+    for _ in range(abs(steps)):
+        result = key_up_fifth(result) if steps > 0 else key_down_fifth(result)
+    return result
+
+
 def relative_key(key: str) -> str:
     """The relative key sharing the signature (C→a, a→C)."""
     from music21 import interval as m21_interval

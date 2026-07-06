@@ -345,6 +345,9 @@ def realize_modulation(
     ]
     if not flat:
         return []
+    seam_indices = {
+        i for i in range(1, len(flat)) if flat[i][0] != flat[i - 1][0]
+    }
     last_key, last_item = flat[-1]
     last_degree, last_figure = _parse_item(last_item)
     if last_degree == 7 or last_figure == "6/4" or FIGURES[last_figure][0]:
@@ -360,7 +363,8 @@ def realize_modulation(
             end = start
             while end + 1 < len(chords) and flat[end + 1][0] == run_key:
                 end += 1
-            window = chords[max(0, start - 1) : end + 1]
+            window_start = max(0, start - 1)
+            window = chords[window_start : end + 1]
             sub = Progression(key=run_key, chords=tuple(window))
             last_index = len(window) - 1
             is_global_tail = end == len(chords) - 1
@@ -378,6 +382,14 @@ def realize_modulation(
                     and violation.chord_index == last_index
                     and violation.rule_id in _NEEDS_SUCCESSOR
                 ):
+                    continue
+                if (
+                    violation.rule_id == "SCH-7-PREP"
+                    and window_start + violation.chord_index in seam_indices
+                ):
+                    # the modulatory means (first chord in the new key) may be
+                    # a dominant seventh entering free (p. ~191ff: dominant,
+                    # later dominant-seventh, diminished-seventh as means)
                     continue
                 errors.append(violation)
             start = end + 1

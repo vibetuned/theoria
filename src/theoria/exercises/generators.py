@@ -22,6 +22,7 @@ from theoria.core import Progression
 from theoria.core.pitches import semitones_between
 from theoria.exercises.model import Exercise, SourceRef
 from theoria.core.harmony import (
+    circle_shift,
     degree_label,
     is_minor,
     key_down_fifth,
@@ -1032,6 +1033,81 @@ def diminished_seventh(key: str = "C", items: int = 2, seed: int = 1) -> Exercis
     )
 
 
+# verified seam templates for the far circles: (steps, old items, new items)
+_FAR_TEMPLATES = {
+    3: [
+        ([1, 6], [(5, "7"), 1, 4, 5, 1]),
+        ([1, 2], [(7, "7"), 1, 4, 5, 1]),
+    ],
+    4: [
+        ([1, 3], [(5, "7"), 1, 4, 5, 1]),
+    ],
+    -3: [
+        ([1, 2], [(5, "7"), 1, 4, 5, 1]),
+    ],
+    -4: [
+        ([1], [(5, "7"), 1, 4, 5, 1]),
+        ([1, 4, 1], [(5, "7"), 1, 4, 5, 1]),
+    ],
+}
+
+
+def modulation_far(key: str = "C", items: int = 2, seed: int = 1) -> Exercise:
+    """Modulations to the third and fourth circles, up and down: one strong
+    foreign chord — a dominant seventh or diminished seventh of the goal
+    key — makes the far key near. Major starting keys."""
+    from theoria.exercises.realize import item_label, realize_modulation
+
+    if is_minor(key):
+        raise ValueError("modulation-far starts from major keys")
+    rng = random.Random(seed)
+    worksheet, answer = [], []
+    number = 1
+    journeys = []
+    for _ in range(items):
+        steps = rng.choice(sorted(_FAR_TEMPLATES))
+        to_key = circle_shift(key, steps)
+        old_items, new_items = rng.choice(_FAR_TEMPLATES[steps])
+        chords = realize_modulation([(key, old_items), (to_key, new_items)])
+        labels = [item_label(item, key) for item in old_items]
+        new_labels = [item_label(item, to_key) for item in new_items]
+        new_labels[0] = f"{_key_name(to_key)}: {new_labels[0]}"
+        labels += new_labels
+        for i, (label, chord) in enumerate(zip(labels, chords)):
+            pitches = list(chord.pitches())
+            worksheet.append(_measure(number, label, pitches if i == 0 else None, key))
+            answer.append(_measure(number, label, pitches, key))
+            number += 1
+        journeys.append(
+            {
+                "steps": steps,
+                "to_key": to_key,
+                "old": [list(p) if isinstance(p, tuple) else p for p in old_items],
+                "new": [list(p) if isinstance(p, tuple) else p for p in new_items],
+            }
+        )
+    return Exercise(
+        id=f"modulation-far-{key.lower().replace('-', 'b')}-s{seed}-n{items}",
+        type="modulation-far",
+        title=f"Far modulations from {_key_name(key)}",
+        instructions=(
+            "Realize each modulation. For the third and fourth circles the "
+            "means is a single strong foreign chord — the dominant seventh "
+            "(or diminished seventh) of the goal key — followed by a full "
+            "cadence there. The new accidentals arrive in the means and are "
+            "confirmed by the cadence."
+        ),
+        key=key,
+        seed=seed,
+        params={"items": items, "journeys": journeys},
+        sources=[
+            SourceRef(pages="253-269", note="Fortsetzung der Modulation: 3. und 4. Quintenzirkel (p. 257: drei Teile wieder)"),
+        ],
+        worksheet_musicxml=_score(worksheet),
+        answer_musicxml=_score(answer),
+    )
+
+
 GENERATORS = {
     "triad-spelling": triad_spelling,
     "chord-connection": chord_connection,
@@ -1054,4 +1130,5 @@ GENERATORS = {
     "modulation-relative": modulation_relative,
     "secondary-dominants": secondary_dominants,
     "diminished-seventh": diminished_seventh,
+    "modulation-far": modulation_far,
 }
