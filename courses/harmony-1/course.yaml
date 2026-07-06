@@ -38,7 +38,7 @@ modules:
   - slug: 07-minor-mode
     title: "The minor mode and its turning points (Wendepunkte)"
     book: { chapters: ["V"], pages: "116-136" }
-    status: planned
+    status: in-progress
   - slug: 08-root-progressions
     title: "Root progressions and connections without a common tone"
     book: { chapters: ["VI", "VII"], pages: "137-153" }

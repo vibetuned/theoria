@@ -21,6 +21,7 @@ from theoria.rules.schoenberg import (
     check_dim5_treatment,
     check_seventh_treatment,
     check_six_four,
+    check_wendepunkte,
 )
 
 # A plan item is a scale degree (root-position triad), (degree, inversion 0-2)
@@ -161,7 +162,10 @@ def _partial_errors(chords: list[FourPartChord], key: str) -> list[Violation]:
     sub = Progression(key=key, chords=tuple(chords))
     last = len(chords) - 1
     checks = (
-        check_dim5_treatment(sub) + check_six_four(sub) + check_seventh_treatment(sub)
+        check_dim5_treatment(sub)
+        + check_six_four(sub)
+        + check_seventh_treatment(sub)
+        + check_wendepunkte(sub)
     )
     return [
         v

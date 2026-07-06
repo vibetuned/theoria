@@ -13,20 +13,33 @@ from music21 import key as m21_key
 from music21 import meter, roman, stream, tempo
 from music21.musicxml.m21ToXml import GeneralObjectExporter
 
-# music21 figures per degree in major (quality-correct); Schoenberg labels all
-# degrees with plain uppercase Roman numerals.
+# music21 figures per degree (quality-correct); Schoenberg labels all degrees
+# with plain uppercase Roman numerals. Minor uses the pupil's harmonic forms:
+# V and VII carry the raised leading tone.
 MAJOR_FIGURES = {1: "I", 2: "ii", 3: "iii", 4: "IV", 5: "V", 6: "vi", 7: "viio"}
+MINOR_FIGURES = {1: "i", 2: "iio", 3: "III", 4: "iv", 5: "V", 6: "VI", 7: "viio"}
+MAJOR_SEVENTH_FIGURES = {1: "I7", 2: "ii7", 3: "iii7", 4: "IV7", 5: "V7", 6: "vi7"}
+MINOR_SEVENTH_FIGURES = {1: "i7", 2: "iiø7", 3: "III7", 4: "iv7", 5: "V7", 6: "VI7"}
 DEGREE_LABELS = {1: "I", 2: "II", 3: "III", 4: "IV", 5: "V", 6: "VI", 7: "VII"}
+
+
+def is_minor(key: str) -> bool:
+    return key[0].islower()
 
 
 def chord_tones(
     degree: int, key: str, seventh: bool = False
 ) -> tuple[tuple[int, ...], dict[int, str]]:
     """(pitch classes low-to-high from the root, pc → correctly spelled name)
-    of a diatonic triad or seventh chord in a major key."""
+    of a diatonic triad or seventh chord in a major or minor key."""
     if seventh and degree == 7:
         raise ValueError("Seventh chords on VII are postponed (freer treatment)")
-    figure = MAJOR_FIGURES[degree] + ("7" if seventh else "")
+    if seventh:
+        figures = MINOR_SEVENTH_FIGURES if is_minor(key) else MAJOR_SEVENTH_FIGURES
+        figure = figures[degree]
+    else:
+        figures = MINOR_FIGURES if is_minor(key) else MAJOR_FIGURES
+        figure = figures[degree]
     rn = roman.RomanNumeral(figure, key)
     tones = [rn.root(), rn.third, rn.fifth]
     if seventh:

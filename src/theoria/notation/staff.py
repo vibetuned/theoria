@@ -112,20 +112,29 @@ def grand_staff(
     return staves
 
 
+ACCIDENTAL_GLYPHS = {"#": "accidentalSharp", "-": "accidentalFlat"}
+
+
 def place_satb(
     staves: dict[str, Staff], pitches: tuple, x_ss: float, duration: str = "half"
 ):
-    """Noteheads + ledger lines for an SATB chord at one x position.
-    `pitches` is ascending (bass, tenor, alto, soprano); grand-staff
-    convention: bass+tenor on the bass staff, alto+soprano on the treble,
-    regardless of register. Returns ({pitch: head}, ledger VGroup)."""
-    heads, ledgers = {}, VGroup()
+    """Noteheads + ledger lines + accidentals for an SATB chord at one x
+    position. `pitches` is ascending (bass, tenor, alto, soprano);
+    grand-staff convention: bass+tenor on the bass staff, alto+soprano on
+    the treble, regardless of register.
+    Returns ({pitch: head}, extras VGroup — ledgers and accidentals)."""
+    heads, extras = {}, VGroup()
     for voice_index, pitch in enumerate(pitches):
         staff_name = "bass" if voice_index < 2 else "treble"
         staff = staves[staff_name]
         step = diatonic_steps_from(pitch, STAFF_REFERENCE[staff_name])
-        ledgers.add(staff.ledger_lines(x_ss, step))
+        extras.add(staff.ledger_lines(x_ss, step))
         head = Notehead(duration, staff_space=staff.staff_space)
         staff.place(head, x_ss, step)
         heads[pitch] = head
-    return heads, ledgers
+        accidental = ACCIDENTAL_GLYPHS.get(pitch[1] if len(pitch) > 2 else "")
+        if accidental:
+            glyph = SmuflGlyph(accidental, staff_space=staff.staff_space)
+            staff.place(glyph, x_ss - 1.3, step)
+            extras.add(glyph)
+    return heads, extras

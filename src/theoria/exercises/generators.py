@@ -23,11 +23,16 @@ from theoria.core.pitches import semitones_between
 from theoria.exercises.model import Exercise, SourceRef
 from theoria.exercises.realize import (
     DEGREE_LABELS,
-    connect,
-    realize_first_chord,
     realize_phrase,
 )
 from theoria.rules import Severity, check_progression, classify_root_progression
+
+def _key_name(key: str) -> str:
+    """Human name of a key: 'a' -> 'A minor', 'E-' -> 'Eb major'."""
+    mode = "minor" if key[0].islower() else "major"
+    tonic = (key[0].upper() + key[1:]).replace("-", "b")
+    return f"{tonic} {mode}"
+
 
 # degrees a third/fourth/fifth/sixth apart share at least one tone
 _COMMON_TONE_DIFFS = {2, 3, 4, 5}
@@ -88,7 +93,7 @@ def triad_spelling(key: str = "C", items: int = 8, seed: int = 1) -> Exercise:
     return Exercise(
         id=f"triad-spelling-{key.lower()}-s{seed}-n{items}",
         type="triad-spelling",
-        title=f"Spell the diatonic triads in {key} major",
+        title=f"Spell the diatonic triads in {_key_name(key)}",
         instructions=(
             "For each scale degree shown, write the triad in root position "
             "(root, third, fifth)."
@@ -118,9 +123,7 @@ def chord_connection(key: str = "C", items: int = 6, seed: int = 1) -> Exercise:
         ]
         degrees.append(rng.choice(choices))
 
-    chords = [realize_first_chord(degrees[0], key)]
-    for degree in degrees[1:]:
-        chords.append(connect(chords[-1], degree, key))
+    chords = realize_phrase(degrees, key)
 
     progression = Progression(key=key, chords=tuple(chords))
     errors = [
@@ -138,7 +141,7 @@ def chord_connection(key: str = "C", items: int = 6, seed: int = 1) -> Exercise:
     return Exercise(
         id=f"chord-connection-{key.lower()}-s{seed}-n{items}",
         type="chord-connection",
-        title=f"Connect the triads in {key} major",
+        title=f"Connect the triads in {_key_name(key)}",
         instructions=(
             "Continue in four parts from the given chord. Root position, root "
             "doubled. Hold the common tone in the same voice (harmonisches "
@@ -168,9 +171,7 @@ def saetzchen(key: str = "C", items: int = 8, seed: int = 1) -> Exercise:
     rng = random.Random(seed)
     degrees = _saetzchen_plan(rng, items)
 
-    chords = [realize_first_chord(degrees[0], key)]
-    for degree in degrees[1:]:
-        chords.append(connect(chords[-1], degree, key))
+    chords = realize_phrase(degrees, key)
     progression = Progression(key=key, chords=tuple(chords))
     errors = [
         v for v in check_progression(progression) if v.severity == Severity.ERROR
@@ -187,7 +188,7 @@ def saetzchen(key: str = "C", items: int = 8, seed: int = 1) -> Exercise:
     return Exercise(
         id=f"saetzchen-{key.lower()}-s{seed}-n{items}",
         type="saetzchen",
-        title=f"Little phrase (Sätzchen) in {key} major",
+        title=f"Little phrase (Sätzchen) in {_key_name(key)}",
         instructions=(
             "Realize the degree plan in four parts, starting from the given "
             "chord. Root position, root doubled. Hold the common tone in the "
@@ -359,7 +360,7 @@ def vii_resolution(key: str = "C", items: int = 2, seed: int = 1) -> Exercise:
     return Exercise(
         id=f"vii-resolution-{key.lower()}-s{seed}-n{items}",
         type="vii-resolution",
-        title=f"The seventh degree in {key} major",
+        title=f"The seventh degree in {_key_name(key)}",
         instructions=(
             "Realize each phrase in four parts from the given chord. In VII "
             "the diminished fifth must already stand in the same voice in the "
@@ -447,7 +448,7 @@ def sixth_chords(key: str = "C", items: int = 6, seed: int = 1) -> Exercise:
     return _labelled_plan_exercise(
         exercise_id=f"sixth-chords-{key.lower()}-s{seed}-n{items}",
         exercise_type="sixth-chords",
-        title=f"Sixth chords in {key} major",
+        title=f"Sixth chords in {_key_name(key)}",
         instructions=(
             "Realize the plan in four parts. Chords marked 6 take their third "
             "in the bass; do not double the bass tone of a sixth chord — "
@@ -472,7 +473,7 @@ def cadential_six_four(key: str = "C", items: int = 2, seed: int = 1) -> Exercis
     return _labelled_plan_exercise(
         exercise_id=f"cadential-six-four-{key.lower()}-s{seed}-n{items}",
         exercise_type="cadential-six-four",
-        title=f"The cadential six-four in {key} major",
+        title=f"The cadential six-four in {_key_name(key)}",
         instructions=(
             "Realize each phrase in four parts. The six-four chord doubles "
             "its bass tone, its bass is approached by common tone or step, "
@@ -530,7 +531,7 @@ def seventh_resolution(key: str = "C", items: int = 2, seed: int = 1) -> Exercis
     a fourth upward."""
     return _template_exercise(
         exercise_type="seventh-resolution",
-        title=f"Seventh chords in {key} major",
+        title=f"Seventh chords in {_key_name(key)}",
         instructions=(
             "Realize each phrase in four parts from the given chord. The "
             "seventh must already stand in the same voice in the chord before "
@@ -556,7 +557,7 @@ def seventh_inversions(key: str = "C", items: int = 2, seed: int = 1) -> Exercis
     is the dissonance and falls to give a sixth chord."""
     return _template_exercise(
         exercise_type="seventh-inversions",
-        title=f"Inversions of the seventh chord in {key} major",
+        title=f"Inversions of the seventh chord in {_key_name(key)}",
         instructions=(
             "Realize each phrase. The seventh keeps its duties in every "
             "position; in the 2-chord it lies in the bass, so the BASS falls "
@@ -581,7 +582,7 @@ def seventh_chains(key: str = "C", items: int = 2, seed: int = 1) -> Exercise:
     next seventh — the chain feeds itself."""
     return _template_exercise(
         exercise_type="seventh-chains",
-        title=f"Chains of seventh chords in {key} major",
+        title=f"Chains of seventh chords in {_key_name(key)}",
         instructions=(
             "Realize each phrase. In a chain of sevenths the falling seventh "
             "of one chord becomes preparation for the next; where the voices "
@@ -600,6 +601,50 @@ def seventh_chains(key: str = "C", items: int = 2, seed: int = 1) -> Exercise:
     )
 
 
+def minor_scale_forms(key: str = "a", items: int = 1, seed: int = 1) -> Exercise:
+    """The two melodic faces of the minor key: ascending with raised 6th and
+    7th (the way up through the turning points), descending natural. One tone
+    per measure; the tonic is given. `items`/`seed` are recorded but the
+    content is fully determined by the key."""
+    from music21 import scale as m21_scale
+
+    tonic = key[0].upper() + key[1:]
+    natural = m21_scale.MinorScale(tonic).getPitches(f"{tonic}4", f"{tonic}5")
+    ascending = [p.transpose(0) for p in natural]
+    for index in (5, 6):  # raise 6th and 7th on the way up
+        ascending[index] = ascending[index].transpose("A1")
+    descending = list(reversed(natural))
+
+    worksheet, answer = [], []
+    number = 1
+    for form, tones in (("ascending", ascending), ("descending", descending)):
+        for i, pitch in enumerate(tones):
+            label = f"{form} {i + 1}"
+            name = pitch.nameWithOctave
+            given = number == 1 or (form == "descending" and i == 0)
+            worksheet.append(_measure(number, label, [name] if given else None, key))
+            answer.append(_measure(number, label, [name], key))
+            number += 1
+    return Exercise(
+        id=f"minor-scale-forms-{key.lower().replace('-', 'b')}-s{seed}",
+        type="minor-scale-forms",
+        title=f"The two forms of {_key_name(key)}",
+        instructions=(
+            "Write the minor scale ascending with the raised sixth and "
+            "seventh degrees (the turning points lead upward), then "
+            "descending in its natural form (they lead downward)."
+        ),
+        key=key,
+        seed=seed,
+        params={"items": items},
+        sources=[
+            SourceRef(pages="116-131", note="Die Molltonart; Wendepunkte"),
+        ],
+        worksheet_musicxml=_score(worksheet),
+        answer_musicxml=_score(answer),
+    )
+
+
 GENERATORS = {
     "triad-spelling": triad_spelling,
     "chord-connection": chord_connection,
@@ -612,4 +657,5 @@ GENERATORS = {
     "seventh-resolution": seventh_resolution,
     "seventh-inversions": seventh_inversions,
     "seventh-chains": seventh_chains,
+    "minor-scale-forms": minor_scale_forms,
 }

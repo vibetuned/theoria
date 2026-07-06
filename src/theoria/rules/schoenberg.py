@@ -14,7 +14,7 @@ from music21 import note as m21_note
 from music21 import voiceLeading
 
 from theoria.core import FourPartChord, Progression
-from theoria.core.harmony import chord_tones
+from theoria.core.harmony import chord_tones, is_minor
 from theoria.core.pitches import pitch_class, semitones_between
 from theoria.rules.model import Citation, Rule, Severity, Violation
 
@@ -165,6 +165,35 @@ RULES: dict[str, Rule] = {
             severity=Severity.ERROR,
             citation=Citation(pages="99-115", note="The dissonance is never doubled."),
         ),
+        Rule(
+            rule_id="SCH-WEND-RAISED",
+            title="Raised sixth or seventh degree does not ascend",
+            severity=Severity.ERROR,
+            citation=Citation(
+                pages="122-131",
+                note="Wendepunkte — Töne mit vorgeschriebenem Weg: the raised "
+                "forms must ascend.",
+            ),
+        ),
+        Rule(
+            rule_id="SCH-WEND-NATURAL",
+            title="Natural sixth or seventh degree does not descend",
+            severity=Severity.ERROR,
+            citation=Citation(
+                pages="122-131",
+                note="Wendepunkte: the natural forms must descend.",
+            ),
+        ),
+        Rule(
+            rule_id="SCH-AUG2",
+            title="Melodic augmented second",
+            severity=Severity.ERROR,
+            citation=Citation(
+                pages="122-131",
+                note="No voice may sing the augmented second between the "
+                "natural sixth and the raised seventh degree.",
+            ),
+        ),
     )
 }
 
@@ -297,7 +326,69 @@ def check_progression(progression: Progression) -> list[Violation]:
     violations += check_dim5_treatment(progression)
     violations += check_six_four(progression)
     violations += check_seventh_treatment(progression)
+    violations += check_wendepunkte(progression)
     return violations
+
+
+def check_wendepunkte(progression: Progression) -> list[Violation]:
+    """Minor-mode turning points (pp. 122-131): the raised 6th/7th degrees
+    ascend, the natural forms descend (a tone may also be held over), and no
+    voice sings a melodic augmented second. No-op in major keys."""
+    if not is_minor(progression.key):
+        return []
+    violations = []
+    tonic_pc = pitch_class(progression.key[0].upper() + progression.key[1:])
+    raised = {(tonic_pc - 1) % 12: "raised 7th", (tonic_pc - 3) % 12: "raised 6th"}
+    natural = {(tonic_pc - 2) % 12: "natural 7th", (tonic_pc - 4) % 12: "natural 6th"}
+    chords = progression.chords
+    for i in range(len(chords) - 1):
+        current = dict(zip(VOICES, chords[i].pitches()))
+        following = dict(zip(VOICES, chords[i + 1].pitches()))
+        for voice in VOICES:
+            tone, next_tone = current[voice], following[voice]
+            move = semitones_between(tone, next_tone)
+            klass = pitch_class(tone)
+            if klass in raised and not 0 <= move <= 2:
+                violations.append(
+                    _violation(
+                        "SCH-WEND-RAISED",
+                        f"{tone} ({raised[klass]}) in the {voice} must ascend",
+                        i + 1,
+                        (voice,),
+                    )
+                )
+            # natural forms must not ascend (stepwise descent is the model,
+            # but a descending leap to another chord tone is allowed — e.g.
+            # the doubled root of VI moving into iv)
+            if klass in natural and move > 0:
+                violations.append(
+                    _violation(
+                        "SCH-WEND-NATURAL",
+                        f"{tone} ({natural[klass]}) in the {voice} must not ascend",
+                        i + 1,
+                        (voice,),
+                    )
+                )
+            if abs(move) == 3 and _is_second(tone, next_tone):
+                violations.append(
+                    _violation(
+                        "SCH-AUG2",
+                        f"Augmented second {tone} to {next_tone} in the {voice}",
+                        i + 1,
+                        (voice,),
+                    )
+                )
+    return violations
+
+
+_LETTERS = "CDEFGAB"
+
+
+def _is_second(tone_a: str, tone_b: str) -> bool:
+    """True when the two pitches are a generic second apart (letter neighbors)."""
+    index_a = _LETTERS.index(tone_a[0])
+    index_b = _LETTERS.index(tone_b[0])
+    return (index_a - index_b) % 7 in (1, 6)
 
 
 def check_seventh_treatment(progression: Progression) -> list[Violation]:
