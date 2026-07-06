@@ -260,3 +260,100 @@ class TheLongJourneys(Scene):
         add_chord_sequence_sound(self, [list(p) for _, p in VIA_E], chord_duration=0.9)
         self.play(FadeIn(closing))
         self.wait(8.5)
+
+
+# realize_modulation([("C", [1, 2]), ("E-", [(5,"7"), 1]), ("G-", [(5,"7"), 1, 4, 5, 1])])
+VIA_EB = (
+    ("I", ("C3", "E4", "G4", "C5")),
+    ("ii", ("D3", "D4", "F4", "A4")),
+    ("Eb: V7", ("B-2", "D4", "F4", "A-4")),
+    ("I", ("E-3", "B-3", "E-4", "G4")),
+    ("Gb: V7", ("D-3", "C-4", "F4", "A-4")),
+    ("I", ("G-3", "B-3", "D-4", "G-4")),
+    ("IV", ("C-3", "C-4", "E-4", "G-4")),
+    ("V", ("D-3", "A-3", "D-4", "F4")),
+    ("I", ("G-2", "B-3", "D-4", "G-4")),
+)
+
+
+class TheMeetingPoint(Scene):
+    def construct(self):
+        # {[1]} Checkpoint: title and the circle
+        title = Text("The meeting point", font_size=40).to_edge(UP)
+        self.play(Write(title))
+        majors = _ring(MAJORS, 2.6, 30)
+        self.play(FadeIn(majors, lag_ratio=0.06), run_time=2.0)
+
+        # {[2]} Checkpoint: two roads, one destination
+        sharp_road = VGroup(
+            Arrow(majors[0].get_center(), majors[3].get_center(), buff=0.35, stroke_color=BLUE_C),
+            Arrow(majors[3].get_center(), majors[6].get_center(), buff=0.35, stroke_color=BLUE_C),
+        )
+        flat_road = VGroup(
+            Arrow(majors[0].get_center(), majors[9].get_center(), buff=0.35, stroke_color=ORANGE),
+            Arrow(majors[9].get_center(), majors[6].get_center(), buff=0.35, stroke_color=ORANGE),
+        )
+        roads = Text(
+            "up six through A, or down six through E flat: the same tones",
+            font_size=23,
+        )
+        roads.to_edge(DOWN, buff=0.35)
+        add_pitches_sound(self, ["F#3", "F#4"], duration=1.5)
+        self.play(
+            majors[0].animate.set_color(WHITE).scale(1.25),
+            majors[3].animate.set_color(BLUE_C),
+            majors[9].animate.set_color(ORANGE),
+            majors[6].animate.set_color(YELLOW).scale(1.2),
+            FadeIn(sharp_road, lag_ratio=0.3),
+            FadeIn(flat_road, lag_ratio=0.3),
+            FadeIn(roads),
+        )
+        self.wait(1.8)
+
+        # {[3]} Checkpoint: the flat road, worked — arriving in G flat
+        self.play(
+            FadeOut(roads), FadeOut(sharp_road), FadeOut(flat_road), FadeOut(majors)
+        )
+        staves, xs = _grand(self, len(VIA_EB))
+        chords = {}
+        for (label_text, pitches), x in zip(VIA_EB, xs):
+            chords[x] = _chord(self, staves, pitches, x, label_text, duration=0.85)
+        spelled = Text(
+            "arrived from the flat side: everything spelled in flats — down to C flat",
+            font_size=22,
+            color=ORANGE,
+        )
+        spelled.next_to(staves["bass"].lines, DOWN, buff=1.2)
+        self.play(
+            chords[xs[6]]["C-3"].animate.set_color(ORANGE),
+            chords[xs[6]]["C-4"].animate.set_color(ORANGE),
+            FadeIn(spelled),
+        )
+        self.wait(1.5)
+
+        # {[4]} Checkpoint: the seventh and eighth circles — count the other way
+        self.play(FadeOut(spelled))
+        wrap = Text(
+            "the seventh circle? beyond the seam you are nearer the other way:",
+            font_size=23,
+        )
+        wrap2 = Text(
+            "seven sharps IS five flats — eight is four",
+            font_size=23,
+            color=YELLOW,
+        )
+        group = VGroup(wrap, wrap2).arrange(DOWN, buff=0.25)
+        group.next_to(staves["bass"].lines, DOWN, buff=1.0)
+        self.play(FadeIn(group))
+        self.wait(1.8)
+
+        # {[5]} Checkpoint: why the map closes at six
+        self.play(FadeOut(group))
+        closing = Text(
+            "the circle turns every far journey into a short one — the map closes at six",
+            font_size=22,
+        )
+        closing.next_to(staves["bass"].lines, DOWN, buff=1.2)
+        add_chord_sequence_sound(self, [list(p) for _, p in VIA_EB], chord_duration=0.9)
+        self.play(FadeIn(closing))
+        self.wait(8.5)

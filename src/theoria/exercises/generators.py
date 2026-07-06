@@ -1273,7 +1273,8 @@ def modulation_stations(key: str = "C", items: int = 2, seed: int = 1) -> Exerci
             "Realize each journey. Divide the road: reach an intermediate "
             "key with its dominant seventh and touch its tonic — a station, "
             "not a home — then take the second leg the same way and settle "
-            "the goal key with a full cadence."
+            "the goal key with a full cadence. Beyond the sixth circle count "
+            "the other way around: seven sharps is five flats."
         ),
         key=key,
         seed=seed,

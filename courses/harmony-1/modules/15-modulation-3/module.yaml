@@ -14,6 +14,9 @@ lessons:
   - id: long-journeys
     scene: TheLongJourneys
     content: content/en/long-journeys.md
+  - id: meeting-point
+    scene: TheMeetingPoint
+    content: content/en/meeting-point.md
 
 exercises:
   - type: modulation-stations
