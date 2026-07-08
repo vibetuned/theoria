@@ -13,6 +13,8 @@ from __future__ import annotations
 import verovio
 from lxml import etree
 
+from theoria.theme import INK
+
 SVG_NS = "http://www.w3.org/2000/svg"
 SENTINEL_ID = "theoria-frame"
 
@@ -37,7 +39,7 @@ def render_svg(musicxml: str, options: dict | None = None) -> tuple[str, list[di
     return svg, timemap
 
 
-def preprocess(svg: str, color_hex: str = "#FFFFFF") -> str:
+def preprocess(svg: str, color_hex: str = INK) -> str:
     """Make Verovio SVG safe for Manim's parser.
 
     - strip `<text>` (unsupported, would warn) and `<style>` (CSS only

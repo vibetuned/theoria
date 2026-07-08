@@ -9,11 +9,12 @@ and still place glyphs correctly.
 from __future__ import annotations
 
 import numpy as np
-from manimlib import ORIGIN, WHITE, Rectangle, VectorizedPoint, VGroup
+from manimlib import ORIGIN, Rectangle, VectorizedPoint, VGroup
 
 from theoria.core.pitches import diatonic_steps_from
 from theoria.notation.glyphs import DEFAULT_STAFF_SPACE, Notehead, SmuflGlyph
 from theoria.notation.smufl import engraving_defaults
+from theoria.theme import INK
 
 CLEF_STEPS = {"gClef": 2, "fClef": 6}  # reference line: G line / F line
 STAFF_REFERENCE = {"treble": "E4", "bass": "G2"}  # pitch of the bottom line
@@ -24,7 +25,7 @@ class Staff(VGroup):
         self,
         width_ss: float = 32.0,
         staff_space: float = DEFAULT_STAFF_SPACE,
-        color=WHITE,
+        color=INK,
         **kwargs,
     ):
         super().__init__(**kwargs)
@@ -67,7 +68,7 @@ class Staff(VGroup):
         return self.place(glyph, x_ss, CLEF_STEPS[name])
 
     def ledger_lines(
-        self, x_ss: float, step: float, head_width_ss: float = 1.2, color=WHITE
+        self, x_ss: float, step: float, head_width_ss: float = 1.2, color=INK
     ) -> VGroup:
         """Ledger lines a notehead at (x_ss, step) needs. Lines sit on even
         steps below -2 or above 10; empty group if none are needed."""

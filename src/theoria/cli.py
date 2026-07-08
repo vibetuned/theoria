@@ -19,10 +19,16 @@ def render(
     quality: str = typer.Option("low", help="low | medium | high | uhd"),
 ) -> None:
     """Render a Manim scene to file, headless-safe."""
+    from pathlib import Path
+
+    from theoria.paths import REPO_ROOT
+
     env = {**os.environ, "PYGLET_SHADOW_WINDOW": "0"}
+    # run from the repo root so manimgl picks up custom_config.yml (theme)
     subprocess.run(
-        ["manimgl", file, scene, "-w", QUALITY_FLAGS[quality]],
+        ["manimgl", str(Path(file).resolve()), scene, "-w", QUALITY_FLAGS[quality]],
         env=env,
+        cwd=REPO_ROOT,
         check=True,
     )
 

@@ -86,9 +86,10 @@ def build_module(
             exercise.save(out)
 
     if not skip_videos and module.lessons:
-        scenes_file = Path(module_dir) / "scenes.py"
+        scenes_file = Path(module_dir).resolve() / "scenes.py"
         env = {**os.environ, "PYGLET_SHADOW_WINDOW": "0"}
         for lesson in module.lessons:
+            # run from the repo root so manimgl picks up custom_config.yml (theme)
             subprocess.run(
                 [
                     "manimgl",
@@ -100,6 +101,7 @@ def build_module(
                     str(out / "videos"),
                 ],
                 env=env,
+                cwd=REPO_ROOT,
                 check=True,
             )
     return out

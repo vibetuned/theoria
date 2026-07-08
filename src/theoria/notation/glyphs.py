@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import numpy as np
 import svgelements as se
-from manimlib import ORIGIN, WHITE, Rectangle, VectorizedPoint
+from manimlib import ORIGIN, Rectangle, VectorizedPoint
 from manimlib.mobject.svg.svg_mobject import VMobjectFromSVGPath
 
 from theoria.notation.outlines import glyph_path_d
@@ -22,6 +22,7 @@ from theoria.notation.smufl import (
     engraving_defaults,
     glyph_anchors,
 )
+from theoria.theme import INK
 
 DEFAULT_STAFF_SPACE = 0.35  # scene units per staff space
 
@@ -37,7 +38,7 @@ class SmuflGlyph(VMobjectFromSVGPath):
         self,
         glyph_name: str,
         staff_space: float = DEFAULT_STAFF_SPACE,
-        color=WHITE,
+        color=INK,
         **kwargs,
     ):
         self.glyph_name = glyph_name
@@ -86,7 +87,7 @@ def stem_for(
     notehead: SmuflGlyph,
     direction: str = "up",
     length_ss: float = 3.5,
-    color=WHITE,
+    color=INK,
 ) -> Rectangle:
     """A stem attached at the notehead's SMuFL stem anchor."""
     ss = notehead.staff_space

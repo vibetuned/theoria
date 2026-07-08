@@ -7,7 +7,7 @@ Render:
     PYGLET_SHADOW_WINDOW=0 uv run manimgl examples/vertical_slice.py VerticalSlice -w -l
 """
 
-from manimlib import DOWN, LEFT, RIGHT, UP, WHITE, YELLOW, FadeIn, Scene, Text, Write
+from manimlib import DOWN, LEFT, RIGHT, UP, FadeIn, Scene, Text, Write
 
 from theoria.audio import progression_to_wav
 from theoria.core import FourPartChord, Progression
@@ -16,6 +16,7 @@ from theoria.notation.glyphs import Notehead, stem_for
 from theoria.notation.score import EngravedScore
 from theoria.notation.staff import Staff
 from theoria.paths import MEDIA_DIR
+from theoria.theme import HIGHLIGHT, INK
 
 PROGRESSION = Progression(
     key="C",
@@ -48,7 +49,7 @@ class VerticalSlice(Scene):
         for pitch, label_text in TRIAD:
             notehead = Notehead("quarter")
             staff.place(notehead, 8.0, diatonic_steps_from(pitch))
-            label = Text(label_text, font_size=28, color=WHITE)
+            label = Text(label_text, font_size=28, color=INK)
             label.move_to(notehead.get_center() + RIGHT * 1.8)
             self.play(FadeIn(notehead, scale=0.7), FadeIn(label), run_time=0.6)
             noteheads.append(notehead)
@@ -74,11 +75,11 @@ class VerticalSlice(Scene):
                 self.wait(onset - elapsed)
                 elapsed = onset
             for note_id in previous_ids:
-                score.note(note_id).set_color(WHITE)
+                score.note(note_id).set_color(INK)
             for note_id in note_ids:
-                score.note(note_id).set_color(YELLOW)
+                score.note(note_id).set_color(HIGHLIGHT)
             previous_ids = note_ids
         self.wait(1.5)
         for note_id in previous_ids:
-            score.note(note_id).set_color(WHITE)
+            score.note(note_id).set_color(INK)
         self.wait(1.0)

@@ -6,6 +6,7 @@ from manimlib import VGroup
 from manimlib.mobject.svg.svg_mobject import SVGMobject
 
 from theoria.notation import engrave
+from theoria.theme import INK
 
 
 class _Fragment(SVGMobject):
@@ -28,7 +29,7 @@ class EngravedScore(VGroup):
     `on`/`off` note-id lists) for audio-synchronized animation.
     """
 
-    def __init__(self, musicxml: str, color_hex: str = "#FFFFFF", **kwargs):
+    def __init__(self, musicxml: str, color_hex: str = INK, **kwargs):
         super().__init__(**kwargs)
         raw_svg, self.timemap = engrave.render_svg(musicxml)
         svg = engrave.preprocess(raw_svg, color_hex)

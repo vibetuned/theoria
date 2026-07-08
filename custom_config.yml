@@ -1,0 +1,9 @@
+# theoria render theme (mirrors src/theoria/theme.py — keep in sync).
+# manimgl reads this file from the CWD, so render from the repo root
+# (the theoria CLI does this for you).
+camera:
+  background_color: "#fbfaf6"
+colors:
+  # manim's "white" is the default color of Text and unstyled mobjects;
+  # on the paper background the default must be ink-dark.
+  white: "#1f1d1b"

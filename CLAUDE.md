@@ -32,6 +32,15 @@ Harmonielehre, 3rd ed. 1922 — public domain German source).
   - Tier 2 (`theoria.notation.score`): real engraved examples via music21 → MusicXML →
     Verovio SVG → per-id mobjects (lxml splits `<g id>` subtrees; `xmlIdSeed` makes
     ids deterministic).
+- **Theme (paper + ink)**: videos render on a warm paper background (#fbfaf6)
+  with ink-dark scores. The palette lives in `theoria.theme` (plain hex strings,
+  engine-free): INK, MUTED, HIGHLIGHT, BLUE, ORANGE, RED. `custom_config.yml` at
+  the repo root mirrors BACKGROUND (camera) and INK (manim's `white`, the default
+  Text/mobject color) — keep the two in sync. manimgl only reads it from the CWD,
+  so render from the repo root (the CLI and `theoria build` force this). Scenes
+  import accent colors from `theoria.theme`, never manimlib color constants.
+- **manimgl `Arrow` is fill-based**: color arrows with `fill_color=`;
+  `stroke_color=` is silently ignored (stroke_width is 0).
 - **Units**: staff spaces everywhere in notation code. 1 staff space = 0.25 em
   = 250 Bravura font units. Per SMuFL registration, a glyph's origin sits on the
   baseline = the middle of the staff's bottom line.
@@ -57,7 +66,12 @@ Harmonielehre, 3rd ed. 1922 — public domain German source).
   top-level `media/` outputs.
 - **Worksheets are MusicXML, never PDF.** Each exercise saves as
   `exercises/<type>/<id>/` containing `exercise.yaml` (params, seed, source
-  citations), `worksheet.musicxml`, `answer.musicxml`. Every example and
+  citations), `worksheet.musicxml`, `answer.musicxml`. Exercise MusicXML is a
+  grand staff (one part, two staves, brace): chords of 4+ tones put the top
+  three (the triad) in the treble and the rest in the bass, keyboard style;
+  smaller groups split by register at middle C (`_split_pitches` in
+  `theoria.exercises.generators`). Tests reason about whole chords via
+  `conftest.sonorities`. Every example and
   exercise carries source records (work, edition, pages). Answer keys are the
   reference MusicXML for the external piano practice app — theoria has no
   grading interface by design.
