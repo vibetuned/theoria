@@ -1,0 +1,8 @@
+[submodule "courses/harmony-1"]
+	path = courses/harmony-1
+	url = git@github.com:vibetuned/theoria-harmonielehre.git
+	branch = main
+[submodule "courses/elementary-1"]
+	path = courses/elementary-1
+	url = git@github.com:vibetuned/theoria-elementary-1.git
+	branch = main
