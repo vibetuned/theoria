@@ -13,9 +13,11 @@ import random
 import re
 
 from music21 import chord as m21_chord
+from music21 import clef as m21_clef
 from music21 import expressions
 from music21 import key as m21_key
-from music21 import meter, note, stream
+from music21 import layout, meter, note, stream
+from music21 import pitch as m21_pitch
 from music21.musicxml.m21ToXml import GeneralObjectExporter
 
 from theoria.core import Progression
@@ -45,25 +47,83 @@ def _key_name(key: str) -> str:
 _COMMON_TONE_DIFFS = {2, 3, 4, 5}
 
 
-def _measure(number: int, label: str, pitches: list[str] | None, key: str) -> stream.Measure:
-    measure = stream.Measure(number=number)
+# middle C: lowest octave that still reads comfortably on the treble staff
+_TREBLE_OCTAVE = 4
+
+
+def _split_pitches(pitches: list[str]) -> tuple[list[str], list[str]]:
+    """Grand-staff split. Four or more tones is chord writing (module 3 on):
+    the top three — a complete triad whenever the bass doubles — go to the
+    treble staff, the rest to the bass, keyboard style. Fewer tones (the
+    early spelling drills, scale forms, overtone rows) split by register
+    at middle C."""
+    ordered = sorted(pitches, key=lambda p: m21_pitch.Pitch(p).ps)
+    if len(ordered) >= 4:
+        return ordered[-3:], ordered[:-3]
+    treble = [p for p in ordered if m21_pitch.Pitch(p).octave >= _TREBLE_OCTAVE]
+    bass = [p for p in ordered if m21_pitch.Pitch(p).octave < _TREBLE_OCTAVE]
+    return treble, bass
+
+
+def _measure_pair(number: int, key: str) -> tuple[stream.Measure, stream.Measure]:
+    """Aligned treble/bass measures; the first pair carries clefs, key, meter."""
+    treble = stream.Measure(number=number)
+    bass = stream.Measure(number=number)
     if number == 1:
-        measure.append(m21_key.Key(key))
-        measure.append(meter.TimeSignature("4/4"))
-    measure.insert(0, expressions.TextExpression(label))
+        treble.append(m21_clef.TrebleClef())
+        bass.append(m21_clef.BassClef())
+        for measure in (treble, bass):
+            measure.append(m21_key.Key(key))
+            measure.append(meter.TimeSignature("4/4"))
+    return treble, bass
+
+
+def _append_split(
+    treble: stream.Measure,
+    bass: stream.Measure,
+    pitches: list[str],
+    quarter_length: float,
+) -> list[m21_chord.Chord]:
+    """Append one sonority to both staves per `_split_pitches`; a staff with
+    no tones gets an aligned rest. Returns the sounding elements."""
+    elements = []
+    for measure, staff_pitches in zip((treble, bass), _split_pitches(pitches)):
+        if staff_pitches:
+            element = m21_chord.Chord(staff_pitches, quarterLength=quarter_length)
+            elements.append(element)
+        else:
+            element = note.Rest(quarterLength=quarter_length)
+        measure.append(element)
+    return elements
+
+
+def _measure(
+    number: int, label: str, pitches: list[str] | None, key: str
+) -> tuple[stream.Measure, stream.Measure]:
+    """One labelled 4/4 measure of the grand staff: the chord split over the
+    two staves, or aligned whole rests where the pupil is to write."""
+    treble, bass = _measure_pair(number, key)
+    treble.insert(0, expressions.TextExpression(label))
     if pitches is None:
-        measure.append(note.Rest(quarterLength=4.0))
+        treble.append(note.Rest(quarterLength=4.0))
+        bass.append(note.Rest(quarterLength=4.0))
     else:
-        measure.append(m21_chord.Chord(pitches, quarterLength=4.0))
-    return measure
+        _append_split(treble, bass, pitches, 4.0)
+    return treble, bass
 
 
-def _score(measures: list[stream.Measure]) -> str:
-    part = stream.Part()
-    for measure in measures:
-        part.append(measure)
+def _score(measures: list[tuple[stream.Measure, stream.Measure]]) -> str:
+    """A grand staff (one part, two staves): music21 joins the two PartStaff
+    siblings of a braced StaffGroup into a single part with <staves>2>."""
+    treble = stream.PartStaff()
+    bass = stream.PartStaff()
+    for treble_measure, bass_measure in measures:
+        treble.append(treble_measure)
+        bass.append(bass_measure)
     score = stream.Score()
-    score.append(part)
+    score.insert(0, treble)
+    score.insert(0, bass)
+    score.insert(0, layout.StaffGroup([treble, bass], symbol="brace"))
     xml = GeneralObjectExporter().parse(score).decode("utf-8")
     return _stable_part_ids(xml)
 
@@ -1292,25 +1352,28 @@ def _chorale_measures(
     chords: list | None,
     labels: list[str],
     key: str,
-) -> list[stream.Measure]:
+) -> list[tuple[stream.Measure, stream.Measure]]:
     """Chorale rhythm: one harmony per half note, two to a measure, fermata
-    on the close. chords=None writes the melody alone (the worksheet)."""
+    on the close. chords=None writes the melody alone (the worksheet), on
+    the treble staff over a resting bass staff."""
     measures = []
     for start in range(0, len(melody), 2):
-        measure = stream.Measure(number=start // 2 + 1)
-        if start == 0:
-            measure.append(m21_key.Key(key))
-            measure.append(meter.TimeSignature("4/4"))
+        treble, bass = _measure_pair(start // 2 + 1, key)
         for j in range(start, min(start + 2, len(melody))):
             if chords is None:
                 element = note.Note(melody[j], quarterLength=2.0)
+                treble.append(element)
+                bass.append(note.Rest(quarterLength=2.0))
+                elements = [element]
             else:
-                element = m21_chord.Chord(list(chords[j].pitches()), quarterLength=2.0)
+                elements = _append_split(
+                    treble, bass, list(chords[j].pitches()), 2.0
+                )
             if j == len(melody) - 1:
-                element.expressions.append(expressions.Fermata())
-            measure.append(element)
-            measure.insert((j - start) * 2.0, expressions.TextExpression(labels[j]))
-        measures.append(measure)
+                for element in elements:
+                    element.expressions.append(expressions.Fermata())
+            treble.insert((j - start) * 2.0, expressions.TextExpression(labels[j]))
+        measures.append((treble, bass))
     return measures
 
 
@@ -1427,11 +1490,11 @@ def suspension(key: str = "C", items: int = 2, seed: int = 1) -> Exercise:
             pitches = list(chord.pitches())
             last = i == len(plan) - 1
             if last:
-                measure = stream.Measure(number=number)
-                measure.insert(0, expressions.TextExpression(f"{label} 4—3"))
-                measure.append(m21_chord.Chord(list(suspended), quarterLength=2.0))
-                measure.append(m21_chord.Chord(pitches, quarterLength=2.0))
-                answer.append(measure)
+                treble, bass = _measure_pair(number, key)
+                treble.insert(0, expressions.TextExpression(f"{label} 4—3"))
+                _append_split(treble, bass, list(suspended), 2.0)
+                _append_split(treble, bass, pitches, 2.0)
+                answer.append((treble, bass))
                 worksheet.append(_measure(number, f"{label} 4—3", None, key))
             else:
                 worksheet.append(
