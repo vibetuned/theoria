@@ -1,7 +1,6 @@
 """Module 17: 'non-harmonic' tones (suspension) and ninth chords."""
 
-from music21 import converter
-
+from conftest import sonorities
 from theoria.core.harmony import dominant_ninth_tones
 from theoria.exercises import GENERATORS
 
@@ -17,9 +16,10 @@ def test_dominant_ninth_spellings():
 
 def test_suspension_answer_holds_then_resolves():
     exercise = GENERATORS["suspension"](key="C", items=2, seed=1)
-    answer = converter.parse(exercise.answer_musicxml)
     halves = [
-        n for n in answer.recurse().notes if n.duration.quarterLength == 2.0
+        c
+        for c in sonorities(exercise.answer_musicxml)
+        if c.duration.quarterLength == 2.0
     ]
     assert len(halves) == 4  # two per close
     for held, resolved in zip(halves[::2], halves[1::2]):
@@ -37,8 +37,7 @@ def test_suspension_answer_holds_then_resolves():
 
 def test_suspension_is_prepared():
     exercise = GENERATORS["suspension"](key="G", items=2, seed=1)
-    answer = converter.parse(exercise.answer_musicxml)
-    notes = list(answer.recurse().notes)
+    notes = sonorities(exercise.answer_musicxml)
     for i, n in enumerate(notes):
         if n.duration.quarterLength == 2.0 and i > 0:
             prev = notes[i - 1]
@@ -57,8 +56,7 @@ def test_suspension_deterministic():
 
 def test_dominant_ninth_generator_resolves_by_the_law():
     exercise = GENERATORS["dominant-ninth"](key="C", items=2, seed=1)
-    answer = converter.parse(exercise.answer_musicxml)
-    chords = list(answer.recurse().notes)
+    chords = sonorities(exercise.answer_musicxml)
     assert [p.nameWithOctave for p in chords[0].pitches] in (
         ["G2", "B3", "F4", "A4"],
         ["G2", "B3", "F4", "A-4"],
@@ -72,12 +70,10 @@ def test_dominant_ninth_generator_resolves_by_the_law():
 
 def test_dominant_ninth_transposes_with_spelling():
     exercise = GENERATORS["dominant-ninth"](key="E-", items=2, seed=1)
-    answer = converter.parse(exercise.answer_musicxml)
-    first = list(answer.recurse().notes)[0]
+    first = sonorities(exercise.answer_musicxml)[0]
     assert first.pitches[0].nameWithOctave == "B-2"
     exercise = GENERATORS["dominant-ninth"](key="a", items=2, seed=1)
-    answer = converter.parse(exercise.answer_musicxml)
-    first = list(answer.recurse().notes)[0]
+    first = sonorities(exercise.answer_musicxml)[0]
     assert [p.nameWithOctave for p in first.pitches] == [
         "E2", "G#3", "D4", "F4",
     ]

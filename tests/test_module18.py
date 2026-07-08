@@ -3,8 +3,8 @@
 from pathlib import Path
 
 import pytest
-from music21 import converter
 
+from conftest import sonorities
 from theoria.core.examples import example_events, example_measures, load_example
 from theoria.exercises import GENERATORS
 
@@ -41,8 +41,7 @@ def test_all_shipped_examples_parse():
 def test_altered_dominant_spellings():
     exercise = GENERATORS["altered-dominant"](key="C", items=2, seed=1)
     assert sorted(exercise.params["forms"]) == ["V7#5", "V7b5"]
-    answer = converter.parse(exercise.answer_musicxml)
-    chords = list(answer.recurse().notes)
+    chords = sonorities(exercise.answer_musicxml)
     spellings = [tuple(p.nameWithOctave for p in c.pitches) for c in chords]
     assert ("G2", "B3", "F4", "D#5") in spellings
     assert ("G2", "B3", "F4", "D-5") in spellings
@@ -51,8 +50,7 @@ def test_altered_dominant_spellings():
 def test_altered_dominant_minor_uses_flat_five_only():
     exercise = GENERATORS["altered-dominant"](key="a", items=2, seed=1)
     assert set(exercise.params["forms"]) == {"V7b5"}
-    answer = converter.parse(exercise.answer_musicxml)
-    first = list(answer.recurse().notes)[0]
+    first = sonorities(exercise.answer_musicxml)[0]
     assert tuple(p.nameWithOctave for p in first.pitches) == (
         "E2", "G#3", "D4", "B-4",
     )
@@ -63,8 +61,7 @@ def test_turning_chord_pun_is_real():
     same pitch classes — that is the whole drill."""
     exercise = GENERATORS["turning-chord"](key="C", items=1, seed=1)
     assert exercise.params["target"] == "b"
-    answer = converter.parse(exercise.answer_musicxml)
-    chords = list(answer.recurse().notes)
+    chords = sonorities(exercise.answer_musicxml)
     assert len(chords) == 13  # 7 home + 6 turned
     v7 = {p.pitchClass for p in chords[2].pitches}
     german = {p.pitchClass for p in chords[9].pitches}

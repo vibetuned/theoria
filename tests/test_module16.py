@@ -3,6 +3,7 @@
 import pytest
 from music21 import converter
 
+from conftest import sonorities
 from theoria.core import Progression
 from theoria.exercises import GENERATORS
 from theoria.exercises.realize import harmonize_melody, realize_phrase
@@ -47,12 +48,10 @@ def test_chorale_generator_deterministic():
 
 def test_chorale_worksheet_is_melody_alone():
     exercise = GENERATORS["chorale"](key="C", items=8, seed=1)
-    worksheet = converter.parse(exercise.worksheet_musicxml)
-    notes = list(worksheet.recurse().notes)
+    notes = sonorities(exercise.worksheet_musicxml)
     assert len(notes) == 8
     assert all(len(n.pitches) == 1 for n in notes)
-    answer = converter.parse(exercise.answer_musicxml)
-    chords = list(answer.recurse().notes)
+    chords = sonorities(exercise.answer_musicxml)
     assert all(len(c.pitches) == 4 for c in chords)
     # the given melody is the answer's soprano
     assert [n.pitches[0].nameWithOctave.replace("-", "b") for n in notes] == [
