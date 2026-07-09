@@ -1,0 +1,873 @@
+{
+  "playlists": {
+    "harmony-1": {
+      "id": "",
+      "title": "Harmony I — after Schoenberg's Theory of Harmony",
+      "url": ""
+    },
+    "elementary-1": {
+      "id": "",
+      "title": "Elementary Harmony I — after Kitson (Part I)",
+      "url": ""
+    }
+  },
+  "videos": {
+    "harmony-1/01-sound-and-overtones/OvertoneSeries": {
+      "youtube_id": "",
+      "title": "M01 — Sound, the overtone series, and the kinship of tones",
+      "course": "harmony-1",
+      "module": "01-sound-and-overtones",
+      "scene": "OvertoneSeries",
+      "path": "build/harmony-1/01-sound-and-overtones/videos/OvertoneSeries.mp4",
+      "url": ""
+    },
+    "harmony-1/02-diatonic-triads/DiatonicTriads": {
+      "youtube_id": "",
+      "title": "M02 — The diatonic triads",
+      "course": "harmony-1",
+      "module": "02-diatonic-triads",
+      "scene": "DiatonicTriads",
+      "path": "build/harmony-1/02-diatonic-triads/videos/DiatonicTriads.mp4",
+      "url": ""M01 Ear-training in the major scale: degrees and intervals
+Kitson, Elementary Harmony, Part I (Oxford University Press, 1920)
+Learn more at https://ms.vibetuned.com/
+    },
+    "harmony-1/03-connecting-chords/FourPartSetting": {
+      "youtube_id": "",
+      "title": "M03 — Setting a chord in four parts",
+      "course": "harmony-1",
+      "module": "03-connecting-chords",
+      "scene": "FourPartSetting",
+      "path": "build/harmony-1/03-connecting-chords/videos/FourPartSetting.mp4",
+      "url": ""
+    },
+    "harmony-1/03-connecting-chords/HarmonicBand": {
+      "youtube_id": "",
+      "title": "M03 — The harmonic band and the shortest way",
+      "course": "harmony-1",
+      "module": "03-connecting-chords",
+      "scene": "HarmonicBand",
+      "path": "build/harmony-1/03-connecting-chords/videos/HarmonicBand.mp4",
+      "url": ""
+    },
+    "harmony-1/03-connecting-chords/ShortestWay": {
+      "youtube_id": "",
+      "title": "M03 — The shortest way — and what not to do",
+      "course": "harmony-1",
+      "module": "03-connecting-chords",
+      "scene": "ShortestWay",
+      "path": "build/harmony-1/03-connecting-chords/videos/ShortestWay.mp4",
+      "url": ""
+    },
+    "harmony-1/04-seventh-degree/SeventhDegree": {
+      "youtube_id": "",
+      "title": "M04 — The seventh degree",
+      "course": "harmony-1",
+      "module": "04-seventh-degree",
+      "scene": "SeventhDegree",
+      "path": "build/harmony-1/04-seventh-degree/videos/SeventhDegree.mp4",
+      "url": ""
+    },
+    "harmony-1/05-inversions/TheSixthChord": {
+      "youtube_id": "",
+      "title": "M05 — The sixth chord",
+      "course": "harmony-1",
+      "module": "05-inversions",
+      "scene": "TheSixthChord",
+      "path": "build/harmony-1/05-inversions/videos/TheSixthChord.mp4",
+      "url": ""
+    },
+    "harmony-1/05-inversions/ConnectingSixthChords": {
+      "youtube_id": "",
+      "title": "M05 — Connecting sixth chords",
+      "course": "harmony-1",
+      "module": "05-inversions",
+      "scene": "ConnectingSixthChords",
+      "path": "build/harmony-1/05-inversions/videos/ConnectingSixthChords.mp4",
+      "url": ""
+    },
+    "harmony-1/05-inversions/SixFourCadence": {
+      "youtube_id": "",
+      "title": "M05 — The six-four chord",
+      "course": "harmony-1",
+      "module": "05-inversions",
+      "scene": "SixFourCadence",
+      "path": "build/harmony-1/05-inversions/videos/SixFourCadence.mp4",
+      "url": ""
+    },
+    "harmony-1/06-seventh-chords/TheSeventhChord": {
+      "youtube_id": "",
+      "title": "M06 — The seventh chord",
+      "course": "harmony-1",
+      "module": "06-seventh-chords",
+      "scene": "TheSeventhChord",
+      "path": "build/harmony-1/06-seventh-chords/videos/TheSeventhChord.mp4",
+      "url": ""
+    },
+    "harmony-1/06-seventh-chords/SeventhInversions": {
+      "youtube_id": "",
+      "title": "M06 — Inversions of the seventh chord",
+      "course": "harmony-1",
+      "module": "06-seventh-chords",
+      "scene": "SeventhInversions",
+      "path": "build/harmony-1/06-seventh-chords/videos/SeventhInversions.mp4",
+      "url": ""
+    },
+    "harmony-1/06-seventh-chords/ConnectingSevenths": {
+      "youtube_id": "",
+      "title": "M06 — Connecting seventh chords",
+      "course": "harmony-1",
+      "module": "06-seventh-chords",
+      "scene": "ConnectingSevenths",
+      "path": "build/harmony-1/06-seventh-chords/videos/ConnectingSevenths.mp4",
+      "url": ""
+    },
+    "harmony-1/07-minor-mode/TheMinorKey": {
+      "youtube_id": "",
+      "title": "M07 — The minor key and its turning points",
+      "course": "harmony-1",
+      "module": "07-minor-mode",
+      "scene": "TheMinorKey",
+      "path": "build/harmony-1/07-minor-mode/videos/TheMinorKey.mp4",
+      "url": ""
+    },
+    "harmony-1/07-minor-mode/MinorTriads": {
+      "youtube_id": "",
+      "title": "M07 — The triads of the minor key",
+      "course": "harmony-1",
+      "module": "07-minor-mode",
+      "scene": "MinorTriads",
+      "path": "build/harmony-1/07-minor-mode/videos/MinorTriads.mp4",
+      "url": ""
+    },
+    "harmony-1/07-minor-mode/MinorConnections": {
+      "youtube_id": "",
+      "title": "M07 — Connections in minor",
+      "course": "harmony-1",
+      "module": "07-minor-mode",
+      "scene": "MinorConnections",
+      "path": "build/harmony-1/07-minor-mode/videos/MinorConnections.mp4",
+      "url": ""
+    },
+    "harmony-1/07-minor-mode/MinorSevenths": {
+      "youtube_id": "",
+      "title": "M07 — Seventh chords in minor",
+      "course": "harmony-1",
+      "module": "07-minor-mode",
+      "scene": "MinorSevenths",
+      "path": "build/harmony-1/07-minor-mode/videos/MinorSevenths.mp4",
+      "url": ""
+    },
+    "harmony-1/08-root-progressions/RootProgressions": {
+      "youtube_id": "",
+      "title": "M08 — Strong and weak: the theory of root progressions",
+      "course": "harmony-1",
+      "module": "08-root-progressions",
+      "scene": "RootProgressions",
+      "path": "build/harmony-1/08-root-progressions/videos/RootProgressions.mp4",
+      "url": ""
+    },
+    "harmony-1/08-root-progressions/NoBandConnection": {
+      "youtube_id": "",
+      "title": "M08 — Connections without a common tone",
+      "course": "harmony-1",
+      "module": "08-root-progressions",
+      "scene": "NoBandConnection",
+      "path": "build/harmony-1/08-root-progressions/videos/NoBandConnection.mp4",
+      "url": ""
+    },
+    "harmony-1/08-root-progressions/DesignYourPlan": {
+      "youtube_id": "",
+      "title": "M08 — Design your own phrase",
+      "course": "harmony-1",
+      "module": "08-root-progressions",
+      "scene": "DesignYourPlan",
+      "path": "build/harmony-1/08-root-progressions/videos/DesignYourPlan.mp4",
+      "url": ""
+    },
+    "harmony-1/09-cadences/Cadences": {
+      "youtube_id": "",
+      "title": "M09 — Closes and cadences",
+      "course": "harmony-1",
+      "module": "09-cadences",
+      "scene": "Cadences",
+      "path": "build/harmony-1/09-cadences/videos/Cadences.mp4",
+      "url": ""
+    },
+    "harmony-1/09-cadences/DeceptiveCadences": {
+      "youtube_id": "",
+      "title": "M09 — The deceptive cadence",
+      "course": "harmony-1",
+      "module": "09-cadences",
+      "scene": "DeceptiveCadences",
+      "path": "build/harmony-1/09-cadences/videos/DeceptiveCadences.mp4",
+      "url": ""
+    },
+    "harmony-1/09-cadences/SixFourInCadence": {
+      "youtube_id": "",
+      "title": "M09 — The six-four chord in the cadence",
+      "course": "harmony-1",
+      "module": "09-cadences",
+      "scene": "SixFourInCadence",
+      "path": "build/harmony-1/09-cadences/videos/SixFourInCadence.mp4",
+      "url": ""
+    },
+    "harmony-1/09-cadences/FreerSeventh": {
+      "youtube_id": "",
+      "title": "M09 — The freer seventh degree, in major and minor",
+      "course": "harmony-1",
+      "module": "09-cadences",
+      "scene": "FreerSeventh",
+      "path": "build/harmony-1/09-cadences/videos/FreerSeventh.mp4",
+      "url": ""
+    },
+    "harmony-1/10-modulation-1/TheCircleOfFifths": {
+      "youtube_id": "",
+      "title": "M10 — The circle of fifths",
+      "course": "harmony-1",
+      "module": "10-modulation-1",
+      "scene": "TheCircleOfFifths",
+      "path": "build/harmony-1/10-modulation-1/videos/TheCircleOfFifths.mp4",
+      "url": ""
+    },
+    "harmony-1/10-modulation-1/ThreePhases": {
+      "youtube_id": "",
+      "title": "M10 — The road to a new key",
+      "course": "harmony-1",
+      "module": "10-modulation-1",
+      "scene": "ThreePhases",
+      "path": "build/harmony-1/10-modulation-1/videos/ThreePhases.mp4",
+      "url": ""
+    },
+    "harmony-1/10-modulation-1/FlatSide": {
+      "youtube_id": "",
+      "title": "M10 — Downward: the flat side",
+      "course": "harmony-1",
+      "module": "10-modulation-1",
+      "scene": "FlatSide",
+      "path": "build/harmony-1/10-modulation-1/videos/FlatSide.mp4",
+      "url": ""
+    },
+    "harmony-1/10-modulation-1/RelativeKeys": {
+      "youtube_id": "",
+      "title": "M10 — The relative keys",
+      "course": "harmony-1",
+      "module": "10-modulation-1",
+      "scene": "RelativeKeys",
+      "path": "build/harmony-1/10-modulation-1/videos/RelativeKeys.mp4",
+      "url": ""
+    },
+    "harmony-1/11-secondary-dominants/SecondaryDominants": {
+      "youtube_id": "",
+      "title": "M11 — Secondary dominants",
+      "course": "harmony-1",
+      "module": "11-secondary-dominants",
+      "scene": "SecondaryDominants",
+      "path": "build/harmony-1/11-secondary-dominants/videos/SecondaryDominants.mp4",
+      "url": ""
+    },
+    "harmony-1/11-secondary-dominants/DiminishedSeventh": {
+      "youtube_id": "",
+      "title": "M11 — The diminished seventh chord",
+      "course": "harmony-1",
+      "module": "11-secondary-dominants",
+      "scene": "DiminishedSeventh",
+      "path": "build/harmony-1/11-secondary-dominants/videos/DiminishedSeventh.mp4",
+      "url": ""
+    },
+    "harmony-1/11-secondary-dominants/MeterAndHarmony": {
+      "youtube_id": "",
+      "title": "M11 — Meter and harmony",
+      "course": "harmony-1",
+      "module": "11-secondary-dominants",
+      "scene": "MeterAndHarmony",
+      "path": "build/harmony-1/11-secondary-dominants/videos/MeterAndHarmony.mp4",
+      "url": ""
+    },
+    "harmony-1/12-modulation-2/FartherJourneys": {
+      "youtube_id": "",
+      "title": "M12 — Farther journeys",
+      "course": "harmony-1",
+      "module": "12-modulation-2",
+      "scene": "FartherJourneys",
+      "path": "build/harmony-1/12-modulation-2/videos/FartherJourneys.mp4",
+      "url": ""
+    },
+    "harmony-1/12-modulation-2/ThirdCircleUp": {
+      "youtube_id": "",
+      "title": "M12 — Three circles up: C to A major",
+      "course": "harmony-1",
+      "module": "12-modulation-2",
+      "scene": "ThirdCircleUp",
+      "path": "build/harmony-1/12-modulation-2/videos/ThirdCircleUp.mp4",
+      "url": ""
+    },
+    "harmony-1/12-modulation-2/DownwardFar": {
+      "youtube_id": "",
+      "title": "M12 — Three circles down: C to E flat",
+      "course": "harmony-1",
+      "module": "12-modulation-2",
+      "scene": "DownwardFar",
+      "path": "build/harmony-1/12-modulation-2/videos/DownwardFar.mp4",
+      "url": ""
+    },
+    "harmony-1/12-modulation-2/TheVehicle": {
+      "youtube_id": "",
+      "title": "M12 — The vehicle: one chord, four doors",
+      "course": "harmony-1",
+      "module": "12-modulation-2",
+      "scene": "TheVehicle",
+      "path": "build/harmony-1/12-modulation-2/videos/TheVehicle.mp4",
+      "url": ""
+    },
+    "harmony-1/13-minor-subdominant/TheMinorSubdominant": {
+      "youtube_id": "",
+      "title": "M13 — The minor subdominant",
+      "course": "harmony-1",
+      "module": "13-minor-subdominant",
+      "scene": "TheMinorSubdominant",
+      "path": "build/harmony-1/13-minor-subdominant/videos/TheMinorSubdominant.mp4",
+      "url": ""
+    },
+    "harmony-1/13-minor-subdominant/TheFlatSix": {
+      "youtube_id": "",
+      "title": "M13 — The flat six",
+      "course": "harmony-1",
+      "module": "13-minor-subdominant",
+      "scene": "TheFlatSix",
+      "path": "build/harmony-1/13-minor-subdominant/videos/TheFlatSix.mp4",
+      "url": ""
+    },
+    "harmony-1/13-minor-subdominant/TheNeapolitan": {
+      "youtube_id": "",
+      "title": "M13 — The Neapolitan sixth",
+      "course": "harmony-1",
+      "module": "13-minor-subdominant",
+      "scene": "TheNeapolitan",
+      "path": "build/harmony-1/13-minor-subdominant/videos/TheNeapolitan.mp4",
+      "url": ""
+    },
+    "harmony-1/14-frontiers/TheAugmentedTriad": {
+      "youtube_id": "",
+      "title": "M14 — The augmented triad",
+      "course": "harmony-1",
+      "module": "14-frontiers",
+      "scene": "TheAugmentedTriad",
+      "path": "build/harmony-1/14-frontiers/videos/TheAugmentedTriad.mp4",
+      "url": ""
+    },
+    "harmony-1/14-frontiers/TheAugmentedSixth": {
+      "youtube_id": "",
+      "title": "M14 — The augmented sixth chords",
+      "course": "harmony-1",
+      "module": "14-frontiers",
+      "scene": "TheAugmentedSixth",
+      "path": "build/harmony-1/14-frontiers/videos/TheAugmentedSixth.mp4",
+      "url": ""
+    },
+    "harmony-1/14-frontiers/VagrantConnections": {
+      "youtube_id": "",
+      "title": "M14 — Connections of altered and vagrant chords",
+      "course": "harmony-1",
+      "module": "14-frontiers",
+      "scene": "VagrantConnections",
+      "path": "build/harmony-1/14-frontiers/videos/VagrantConnections.mp4",
+      "url": ""
+    },
+    "harmony-1/15-modulation-3/ByWayOfStations": {
+      "youtube_id": "",
+      "title": "M15 — By way of stations",
+      "course": "harmony-1",
+      "module": "15-modulation-3",
+      "scene": "ByWayOfStations",
+      "path": "build/harmony-1/15-modulation-3/videos/ByWayOfStations.mp4",
+      "url": ""
+    },
+    "harmony-1/15-modulation-3/TheSecondCircle": {
+      "youtube_id": "",
+      "title": "M15 — The second circle: C to D, through G",
+      "course": "harmony-1",
+      "module": "15-modulation-3",
+      "scene": "TheSecondCircle",
+      "path": "build/harmony-1/15-modulation-3/videos/TheSecondCircle.mp4",
+      "url": ""
+    },
+    "harmony-1/15-modulation-3/TheLongJourneys": {
+      "youtube_id": "",
+      "title": "M15 — The long journeys",
+      "course": "harmony-1",
+      "module": "15-modulation-3",
+      "scene": "TheLongJourneys",
+      "path": "build/harmony-1/15-modulation-3/videos/TheLongJourneys.mp4",
+      "url": ""
+    },
+    "harmony-1/15-modulation-3/TheMeetingPoint": {
+      "youtube_id": "",
+      "title": "M15 — The meeting point: the sixth circle and beyond",
+      "course": "harmony-1",
+      "module": "15-modulation-3",
+      "scene": "TheMeetingPoint",
+      "path": "build/harmony-1/15-modulation-3/videos/TheMeetingPoint.mp4",
+      "url": ""
+    },
+    "harmony-1/16-chorale/TheChorale": {
+      "youtube_id": "",
+      "title": "M16 — The chorale: the melody comes first",
+      "course": "harmony-1",
+      "module": "16-chorale",
+      "scene": "TheChorale",
+      "path": "build/harmony-1/16-chorale/videos/TheChorale.mp4",
+      "url": ""
+    },
+    "harmony-1/16-chorale/TheCloses": {
+      "youtube_id": "",
+      "title": "M16 — The closes: one function, many dresses",
+      "course": "harmony-1",
+      "module": "16-chorale",
+      "scene": "TheCloses",
+      "path": "build/harmony-1/16-chorale/videos/TheCloses.mp4",
+      "url": ""
+    },
+    "harmony-1/17-nonharmonic-tones/TheSuspension": {
+      "youtube_id": "",
+      "title": "M17 — The suspension: a second-step, delayed",
+      "course": "harmony-1",
+      "module": "17-nonharmonic-tones",
+      "scene": "TheSuspension",
+      "path": "build/harmony-1/17-nonharmonic-tones/videos/TheSuspension.mp4",
+      "url": ""
+    },
+    "harmony-1/17-nonharmonic-tones/TheDoubleSuspension": {
+      "youtube_id": "",
+      "title": "M17 — The double suspension — and the suspension set free",
+      "course": "harmony-1",
+      "module": "17-nonharmonic-tones",
+      "scene": "TheDoubleSuspension",
+      "path": "build/harmony-1/17-nonharmonic-tones/videos/TheDoubleSuspension.mp4",
+      "url": ""
+    },
+    "harmony-1/17-nonharmonic-tones/PassingTones": {
+      "youtube_id": "",
+      "title": "M17 — Passing tones: the scale as raw material",
+      "course": "harmony-1",
+      "module": "17-nonharmonic-tones",
+      "scene": "PassingTones",
+      "path": "build/harmony-1/17-nonharmonic-tones/videos/PassingTones.mp4",
+      "url": ""
+    },
+    "harmony-1/17-nonharmonic-tones/NeighborTones": {
+      "youtube_id": "",
+      "title": "M17 — Neighbor tones: written-out ornaments",
+      "course": "harmony-1",
+      "module": "17-nonharmonic-tones",
+      "scene": "NeighborTones",
+      "path": "build/harmony-1/17-nonharmonic-tones/videos/NeighborTones.mp4",
+      "url": ""
+    },
+    "harmony-1/17-nonharmonic-tones/TheAnticipation": {
+      "youtube_id": "",
+      "title": "M17 — The anticipation — and Bach's verdict on ornaments",
+      "course": "harmony-1",
+      "module": "17-nonharmonic-tones",
+      "scene": "TheAnticipation",
+      "path": "build/harmony-1/17-nonharmonic-tones/videos/TheAnticipation.mp4",
+      "url": ""
+    },
+    "harmony-1/17-nonharmonic-tones/NinthChords": {
+      "youtube_id": "",
+      "title": "M17 — A word on ninth chords",
+      "course": "harmony-1",
+      "module": "17-nonharmonic-tones",
+      "scene": "NinthChords",
+      "path": "build/harmony-1/17-nonharmonic-tones/videos/NinthChords.mp4",
+      "url": ""
+    },
+    "harmony-1/18-schematics/TheAlterations": {
+      "youtube_id": "",
+      "title": "M18 — Alterations of triads, seventh and ninth chords",
+      "course": "harmony-1",
+      "module": "18-schematics",
+      "scene": "TheAlterations",
+      "path": "build/harmony-1/18-schematics/videos/TheAlterations.mp4",
+      "url": ""
+    },
+    "harmony-1/18-schematics/TheShortcut": {
+      "youtube_id": "",
+      "title": "M18 — Shortening turns of phrase: leaving out the road",
+      "course": "harmony-1",
+      "module": "18-schematics",
+      "scene": "TheShortcut",
+      "path": "build/harmony-1/18-schematics/videos/TheShortcut.mp4",
+      "url": ""
+    },
+    "harmony-1/18-schematics/AllConnections": {
+      "youtube_id": "",
+      "title": "M18 — Triads in connection with all triads and seventh chords",
+      "course": "harmony-1",
+      "module": "18-schematics",
+      "scene": "AllConnections",
+      "path": "build/harmony-1/18-schematics/videos/AllConnections.mp4",
+      "url": ""
+    },
+    "harmony-1/18-schematics/TheCuriosities": {
+      "youtube_id": "",
+      "title": "M18 — Some other details: rising sevenths, basses under the diminished seventh, a chord of Mozart's,",
+      "course": "harmony-1",
+      "module": "18-schematics",
+      "scene": "TheCuriosities",
+      "path": "build/harmony-1/18-schematics/videos/TheCuriosities.mp4",
+      "url": ""
+    },
+    "harmony-1/18-schematics/ModulationSchemata": {
+      "youtube_id": "",
+      "title": "M18 — A few more modulation schemata",
+      "course": "harmony-1",
+      "module": "18-schematics",
+      "scene": "ModulationSchemata",
+      "path": "build/harmony-1/18-schematics/videos/ModulationSchemata.mp4",
+      "url": ""
+    },
+    "harmony-1/18-schematics/TheTrifles": {
+      "youtube_id": "",
+      "title": "M18 — A few more trifles",
+      "course": "harmony-1",
+      "module": "18-schematics",
+      "scene": "TheTrifles",
+      "path": "build/harmony-1/18-schematics/videos/TheTrifles.mp4",
+      "url": ""
+    },
+    "harmony-1/18-schematics/FluctuatingTonality": {
+      "youtube_id": "",
+      "title": "M18 — Fluctuating and suspended tonality",
+      "course": "harmony-1",
+      "module": "18-schematics",
+      "scene": "FluctuatingTonality",
+      "path": "build/harmony-1/18-schematics/videos/FluctuatingTonality.mp4",
+      "url": ""
+    },
+    "harmony-1/18-schematics/TheChromaticBasis": {
+      "youtube_id": "",
+      "title": "M18 — The chromatic scale as the basis of tonality",
+      "course": "harmony-1",
+      "module": "18-schematics",
+      "scene": "TheChromaticBasis",
+      "path": "build/harmony-1/18-schematics/videos/TheChromaticBasis.mp4",
+      "url": ""
+    },
+    "harmony-1/19-whole-tone/TheWholeToneScale": {
+      "youtube_id": "",
+      "title": "M19 — The whole-tone scale",
+      "course": "harmony-1",
+      "module": "19-whole-tone",
+      "scene": "TheWholeToneScale",
+      "path": "build/harmony-1/19-whole-tone/videos/TheWholeToneScale.mp4",
+      "url": ""
+    },
+    "harmony-1/19-whole-tone/FivePartChords": {
+      "youtube_id": "",
+      "title": "M19 — Five-part whole-tone chords",
+      "course": "harmony-1",
+      "module": "19-whole-tone",
+      "scene": "FivePartChords",
+      "path": "build/harmony-1/19-whole-tone/videos/FivePartChords.mp4",
+      "url": ""
+    },
+    "harmony-1/19-whole-tone/SixPartChords": {
+      "youtube_id": "",
+      "title": "M19 — Six-part whole-tone chords",
+      "course": "harmony-1",
+      "module": "19-whole-tone",
+      "scene": "SixPartChords",
+      "path": "build/harmony-1/19-whole-tone/videos/SixPartChords.mp4",
+      "url": ""
+    },
+    "harmony-1/19-whole-tone/QuartalChords": {
+      "youtube_id": "",
+      "title": "M19 — Fourth chords — and the book's last word",
+      "course": "harmony-1",
+      "module": "19-whole-tone",
+      "scene": "QuartalChords",
+      "path": "build/harmony-1/19-whole-tone/videos/QuartalChords.mp4",
+      "url": ""
+    },
+    "elementary-1/01-ear-training-intervals/TheScaleDegrees": {
+      "youtube_id": "EOjQFnz3mGQ",
+      "title": "M01 — The major scale: eight steps, seven names",
+      "course": "elementary-1",
+      "module": "01-ear-training-intervals",
+      "scene": "TheScaleDegrees",
+      "path": "build/elementary-1/01-ear-training-intervals/videos/TheScaleDegrees.mp4",
+      "url": ""
+    },
+    "elementary-1/01-ear-training-intervals/IntervalQualities": {
+      "youtube_id": "6eDG_vBjMbs",
+      "title": "M01 — Intervals from the tonic: number and quality",
+      "course": "elementary-1",
+      "module": "01-ear-training-intervals",
+      "scene": "IntervalQualities",
+      "path": "build/elementary-1/01-ear-training-intervals/videos/IntervalQualities.mp4",
+      "url": ""
+    },
+    "elementary-1/02-primary-triads/ThePrimaryTriads": {
+      "youtube_id": "u7VG88Xq5Ec",
+      "title": "M02 — The three primary triads",
+      "course": "elementary-1",
+      "module": "02-primary-triads",
+      "scene": "ThePrimaryTriads",
+      "path": "build/elementary-1/02-primary-triads/videos/ThePrimaryTriads.mp4",
+      "url": ""
+    },
+    "elementary-1/02-primary-triads/FourVoicesSATB": {
+      "youtube_id": "CGML5o_-Kuc",
+      "title": "M02 — Four voices, three notes: arranging a triad",
+      "course": "elementary-1",
+      "module": "02-primary-triads",
+      "scene": "FourVoicesSATB",
+      "path": "build/elementary-1/02-primary-triads/videos/FourVoicesSATB.mp4",
+      "url": ""
+    },
+    "elementary-1/02-primary-triads/TheThreeCadences": {
+      "youtube_id": "WBcb7PqNOc8",
+      "title": "M02 — The cadences: how phrases end",
+      "course": "elementary-1",
+      "module": "02-primary-triads",
+      "scene": "TheThreeCadences",
+      "path": "build/elementary-1/02-primary-triads/videos/TheThreeCadences.mp4",
+      "url": ""
+    },
+    "elementary-1/03-primary-triads-minor/TheMinorPrimaries": {
+      "youtube_id": "tISbQPjRgTk",
+      "title": "M03 — The primary triads in minor",
+      "course": "elementary-1",
+      "module": "03-primary-triads-minor",
+      "scene": "TheMinorPrimaries",
+      "path": "build/elementary-1/03-primary-triads-minor/videos/TheMinorPrimaries.mp4",
+      "url": ""
+    },
+    "elementary-1/03-primary-triads-minor/ThePicardyThird": {
+      "youtube_id": "fMf6F3Y19zE",
+      "title": "M03 — The Tierce de Picardie",
+      "course": "elementary-1",
+      "module": "03-primary-triads-minor",
+      "scene": "ThePicardyThird",
+      "path": "build/elementary-1/03-primary-triads-minor/videos/ThePicardyThird.mp4",
+      "url": ""
+    },
+    "elementary-1/04-supertonic-submediant/TheSecondaryTriads": {
+      "youtube_id": "IssByQr7hUI",
+      "title": "M04 — Two new chords: the supertonic and submediant triads",
+      "course": "elementary-1",
+      "module": "04-supertonic-submediant",
+      "scene": "TheSecondaryTriads",
+      "path": "build/elementary-1/04-supertonic-submediant/videos/TheSecondaryTriads.mp4",
+      "url": ""
+    },
+    "elementary-1/04-supertonic-submediant/TheFalseCadence": {
+      "youtube_id": "OShzW9n_M1s",
+      "title": "M04 — The false cadence",
+      "course": "elementary-1",
+      "module": "04-supertonic-submediant",
+      "scene": "TheFalseCadence",
+      "path": "build/elementary-1/04-supertonic-submediant/videos/TheFalseCadence.mp4",
+      "url": ""
+    },
+    "elementary-1/05-first-inversions/TheFirstInversions": {
+      "youtube_id": "9QwiJn514wI",
+      "title": "M05 — The first inversion: the third in the bass",
+      "course": "elementary-1",
+      "module": "05-first-inversions",
+      "scene": "TheFirstInversions",
+      "path": "build/elementary-1/05-first-inversions/videos/TheFirstInversions.mp4",
+      "url": ""
+    },
+    "elementary-1/05-first-inversions/TheSixthChordMoves": {
+      "youtube_id": "Trzvzm7BDGo",
+      "title": "M05 — What the sixth chord is for",
+      "course": "elementary-1",
+      "module": "05-first-inversions",
+      "scene": "TheSixthChordMoves",
+      "path": "build/elementary-1/05-first-inversions/videos/TheSixthChordMoves.mp4",
+      "url": ""
+    },
+    "elementary-1/06-first-inversions-minor/TheMinorSixths": {
+      "youtube_id": "9TCBKDx-K74",
+      "title": "M06 — The first inversions of the minor key",
+      "course": "elementary-1",
+      "module": "06-first-inversions-minor",
+      "scene": "TheMinorSixths",
+      "path": "build/elementary-1/06-first-inversions-minor/videos/TheMinorSixths.mp4",
+      "url": ""
+    },
+    "elementary-1/06-first-inversions-minor/MinorSixthCadences": {
+      "youtube_id": "LN42ClAJ5vE",
+      "title": "M06 — Minor cadences through the sixth chords",
+      "course": "elementary-1",
+      "module": "06-first-inversions-minor",
+      "scene": "MinorSixthCadences",
+      "path": "build/elementary-1/06-first-inversions-minor/videos/MinorSixthCadences.mp4",
+      "url": ""
+    },
+    "elementary-1/07-melodic-minor/TheMelodicMinor": {
+      "youtube_id": "8WYfPhvxEXs",
+      "title": "M07 — The melodic minor scale",
+      "course": "elementary-1",
+      "module": "07-melodic-minor",
+      "scene": "TheMelodicMinor",
+      "path": "build/elementary-1/07-melodic-minor/videos/TheMelodicMinor.mp4",
+      "url": ""
+    },
+    "elementary-1/07-melodic-minor/HarmonizingTheDescent": {
+      "youtube_id": "oJmg_8RrPdY",
+      "title": "M07 — Harmonizing the melodic line",
+      "course": "elementary-1",
+      "module": "07-melodic-minor",
+      "scene": "HarmonizingTheDescent",
+      "path": "build/elementary-1/07-melodic-minor/videos/HarmonizingTheDescent.mp4",
+      "url": ""
+    },
+    "elementary-1/08-passing-notes/ThePassingNote": {
+      "youtube_id": "W9peShhcrSk",
+      "title": "M08 — The passing note",
+      "course": "elementary-1",
+      "module": "08-passing-notes",
+      "scene": "ThePassingNote",
+      "path": "build/elementary-1/08-passing-notes/videos/ThePassingNote.mp4",
+      "url": ""
+    },
+    "elementary-1/08-passing-notes/ThePassingTrap": {
+      "youtube_id": "dX5isDtzBXw",
+      "title": "M08 — The passing trap: fifths out of nowhere",
+      "course": "elementary-1",
+      "module": "08-passing-notes",
+      "scene": "ThePassingTrap",
+      "path": "build/elementary-1/08-passing-notes/videos/ThePassingTrap.mp4",
+      "url": ""
+    },
+    "elementary-1/09-passing-notes-minor/TheCuriousPassing": {
+      "youtube_id": "4wvdA8yJ9t4",
+      "title": "M09 — Curious passing notes: the minor key's workarounds",
+      "course": "elementary-1",
+      "module": "09-passing-notes-minor",
+      "scene": "TheCuriousPassing",
+      "path": "build/elementary-1/09-passing-notes-minor/videos/TheCuriousPassing.mp4",
+      "url": ""
+    },
+    "elementary-1/09-passing-notes-minor/TheDoubleStep": {
+      "youtube_id": "nGxh_S09B7o",
+      "title": "M09 — Two passing notes in a row",
+      "course": "elementary-1",
+      "module": "09-passing-notes-minor",
+      "scene": "TheDoubleStep",
+      "path": "build/elementary-1/09-passing-notes-minor/videos/TheDoubleStep.mp4",
+      "url": ""
+    },
+    "elementary-1/10-six-four/TheCadentialSixFour": {
+      "youtube_id": "My_tj7Sjsa4",
+      "title": "M10 — The cadential six-four",
+      "course": "elementary-1",
+      "module": "10-six-four",
+      "scene": "TheCadentialSixFour",
+      "path": "build/elementary-1/10-six-four/videos/TheCadentialSixFour.mp4",
+      "url": ""
+    },
+    "elementary-1/10-six-four/TheOtherSixFours": {
+      "youtube_id": "pT5nRDEEs84",
+      "title": "M10 — Passing, auxiliary, arpeggio: the other six-fours",
+      "course": "elementary-1",
+      "module": "10-six-four",
+      "scene": "TheOtherSixFours",
+      "path": "build/elementary-1/10-six-four/videos/TheOtherSixFours.mp4",
+      "url": ""
+    },
+    "elementary-1/11-accented-passing-notes/TheAccentedPassing": {
+      "youtube_id": "HHREKyQvBt4",
+      "title": "M11 — The passing note moves onto the beat",
+      "course": "elementary-1",
+      "module": "11-accented-passing-notes",
+      "scene": "TheAccentedPassing",
+      "path": "build/elementary-1/11-accented-passing-notes/videos/TheAccentedPassing.mp4",
+      "url": ""
+    },
+    "elementary-1/11-accented-passing-notes/TheAppendixCase": {
+      "youtube_id": "Fr6uZFUFsKI",
+      "title": "M11 — The appendix case: G sharp without modulation",
+      "course": "elementary-1",
+      "module": "11-accented-passing-notes",
+      "scene": "TheAppendixCase",
+      "path": "build/elementary-1/11-accented-passing-notes/videos/TheAppendixCase.mp4",
+      "url": ""
+    },
+    "elementary-1/12-dominant-seventh/TheDominantSeventh": {
+      "youtube_id": "v4LXDU-swDg",
+      "title": "M12 — The dominant seventh",
+      "course": "elementary-1",
+      "module": "12-dominant-seventh",
+      "scene": "TheDominantSeventh",
+      "path": "build/elementary-1/12-dominant-seventh/videos/TheDominantSeventh.mp4",
+      "url": ""
+    },
+    "elementary-1/12-dominant-seventh/TheThreeInversions": {
+      "youtube_id": "m7a__6xVI8A",
+      "title": "M12 — Three inversions, three figures",
+      "course": "elementary-1",
+      "module": "12-dominant-seventh",
+      "scene": "TheThreeInversions",
+      "path": "build/elementary-1/12-dominant-seventh/videos/TheThreeInversions.mp4",
+      "url": ""
+    },
+    "elementary-1/13-diminished-augmented/ThePreparedDiscord": {
+      "youtube_id": "O_doj0F6p7M",
+      "title": "M13 — The diminished triad in root position",
+      "course": "elementary-1",
+      "module": "13-diminished-augmented",
+      "scene": "ThePreparedDiscord",
+      "path": "build/elementary-1/13-diminished-augmented/videos/ThePreparedDiscord.mp4",
+      "url": ""
+    },
+    "elementary-1/13-diminished-augmented/TheAugmentedMediant": {
+      "youtube_id": "x_1AOXM9iDA",
+      "title": "M13 — The augmented triad",
+      "course": "elementary-1",
+      "module": "13-diminished-augmented",
+      "scene": "TheAugmentedMediant",
+      "path": "build/elementary-1/13-diminished-augmented/videos/TheAugmentedMediant.mp4",
+      "url": ""
+    },
+    "elementary-1/14-mediant-triad/TheMediant": {
+      "youtube_id": "AtCk91P8-EY",
+      "title": "M14 — The mediant: iii at last",
+      "course": "elementary-1",
+      "module": "14-mediant-triad",
+      "scene": "TheMediant",
+      "path": "build/elementary-1/14-mediant-triad/videos/TheMediant.mp4",
+      "url": ""
+    },
+    "elementary-1/14-mediant-triad/TheVeiledDominant": {
+      "youtube_id": "TdXd6vhhX4I",
+      "title": "M14 — iii6, the veiled dominant",
+      "course": "elementary-1",
+      "module": "14-mediant-triad",
+      "scene": "TheVeiledDominant",
+      "path": "build/elementary-1/14-mediant-triad/videos/TheVeiledDominant.mp4",
+      "url": ""
+    },
+    "elementary-1/15-auxiliary-notes/TheAuxiliaryNote": {
+      "youtube_id": "uWti9c2QVmk",
+      "title": "M15 — The auxiliary note",
+      "course": "elementary-1",
+      "module": "15-auxiliary-notes",
+      "scene": "TheAuxiliaryNote",
+      "path": "build/elementary-1/15-auxiliary-notes/videos/TheAuxiliaryNote.mp4",
+      "url": ""
+    },
+    "elementary-1/15-auxiliary-notes/TheLowerNeighbour": {
+      "youtube_id": "KWYr0ophYxo",
+      "title": "M15 — The lower neighbour and its distances",
+      "course": "elementary-1",
+      "module": "15-auxiliary-notes",
+      "scene": "TheLowerNeighbour",
+      "path": "build/elementary-1/15-auxiliary-notes/videos/TheLowerNeighbour.mp4",
+      "url": ""
+    }
+  }
+}
