@@ -212,6 +212,39 @@ def chord_tones(
     )
 
 
+# The diatonic sevenths of Kitson's Elementary Harmony II, ch. I: every tone
+# stays inside the scale, so degree 7 in major is the HALF-diminished viiø7
+# (`chord_tones(7, seventh=True)` gives the borrowed fully diminished chord
+# instead). Minor keys use the harmonic form, where degree 7 carries the true
+# diminished seventh (ch. II §2c); Kitson's ch. I admits only II7 and VI7 —
+# the remaining minor degrees stay out of the table.
+MAJOR_DIATONIC_SEVENTH_FIGURES = {
+    1: "I7", 2: "ii7", 3: "iii7", 4: "IV7", 5: "V7", 6: "vi7", 7: "viiø7"
+}
+MINOR_DIATONIC_SEVENTH_FIGURES = {
+    2: "iiø7", 4: "iv7", 5: "V7", 6: "VI7", 7: "viio7"
+}
+
+
+def diatonic_seventh_tones(
+    degree: int, key: str
+) -> tuple[tuple[int, ...], dict[int, str]]:
+    """(pitch classes root-third-fifth-seventh, pc → spelled name) of the
+    strictly diatonic seventh chord on a degree. Raises KeyError for the
+    minor-key degrees Kitson leaves unused."""
+    figures = (
+        MINOR_DIATONIC_SEVENTH_FIGURES
+        if is_minor(key)
+        else MAJOR_DIATONIC_SEVENTH_FIGURES
+    )
+    rn = roman.RomanNumeral(figures[degree], key)
+    tones = [rn.root(), rn.third, rn.fifth, rn.seventh]
+    return (
+        tuple(t.pitchClass for t in tones),
+        {t.pitchClass: t.name for t in tones},
+    )
+
+
 @dataclass(frozen=True)
 class FourPartChord:
     """One SATB sonority, pitches as note names with octave (e.g. "C4")."""

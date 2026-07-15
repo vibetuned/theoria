@@ -414,14 +414,24 @@ def _picardy_voicings(key: str) -> list[FourPartChord]:
 
 
 def _realize_options(
-    option_lists: list[list[FourPartChord]], key: str, rng: random.Random
+    option_lists: list[list[FourPartChord]],
+    key: str,
+    rng: random.Random,
+    *,
+    check_chord=None,
+    check_connection=None,
+    check_progression=None,
 ) -> list[FourPartChord]:
     """DFS over per-position voicing pools: rule errors prune, then fewest
     warnings, then the smallest total motion in the upper parts (hold the
     common tone, move to the nearest note); the rng breaks ties, so
     different seeds give different but equally smooth answers. Retries with
     fresh tie-breaks if a finished path trips a whole-phrase (context)
-    rule."""
+    rule. The checkers default to the Part I rule set; Part II generators
+    pass their own (`theoria.rules.kitson2`)."""
+    _check_chord = check_chord or _kitson_chord
+    _check_connection = check_connection or _kitson_connection
+    _check_progression = check_progression or _kitson_progression
 
     def upper_motion(a: FourPartChord, b: FourPartChord) -> int:
         return sum(
@@ -430,7 +440,7 @@ def _realize_options(
         )
 
     def warnings_of(chord: FourPartChord) -> int:
-        return len(_kitson_chord(chord, key))
+        return len(_check_chord(chord, key))
 
     # voicings that break a chord-level rule outright (e.g. a doubled
     # leading note in a vii°6 pool) never enter the search
@@ -440,7 +450,7 @@ def _realize_options(
             for v in pool
             if not any(
                 violation.severity == Severity.ERROR
-                for violation in _kitson_chord(v, key)
+                for violation in _check_chord(v, key)
             )
         ]
         for pool in option_lists
@@ -452,7 +462,7 @@ def _realize_options(
         previous = path[-2] if len(path) >= 2 else None
         scored = []
         for candidate in remaining[0]:
-            connection = _kitson_connection(path[-1], candidate, key, previous=previous)
+            connection = _check_connection(path[-1], candidate, key, previous=previous)
             if any(v.severity == Severity.ERROR for v in connection):
                 continue
             warnings = len(connection) + warnings_of(candidate)
@@ -475,7 +485,7 @@ def _realize_options(
                 continue
             progression = Progression(key=key, chords=tuple(path))
             if any(
-                v.severity == Severity.ERROR for v in _kitson_progression(progression)
+                v.severity == Severity.ERROR for v in _check_progression(progression)
             ):
                 break  # a context rule (three-chord shape) failed: reshuffle
             return path

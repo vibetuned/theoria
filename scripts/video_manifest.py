@@ -7,20 +7,26 @@
 
 For uploading by hand (YouTube Studio) rather than via the API. Reads the built
 videos under ``build/<course>/<module>/videos/<Scene>.mp4`` and the course/module
-manifests under ``courses/`` to produce, in pedagogical order:
+manifests under ``courses/``. Writes ONE pair of files PER COURSE, into that
+course's own build folder, in pedagogical order:
 
-  * youtube_manifest.md    -- a per-playlist checklist: the file to drag in, the
+  * build/<course>/youtube_manifest.md   -- a checklist: the file to drag in, the
                               title and description to paste, one row per video.
-  * youtube_uploads.json   -- the slug -> youtube_id mapping to fill in as you go.
-                              Re-running MERGES: any youtube_id you already typed
-                              is preserved; new videos are added.
+  * build/<course>/youtube_uploads.json  -- the slug -> youtube_id mapping to fill
+                              in as you go. Re-running MERGES: any youtube_id you
+                              already typed is preserved; new videos are added.
+
+Courses are discovered from the build folder: every ``build/<name>/`` that has a
+matching ``courses/<name>/course.yaml`` gets its own files (so a newly built
+course is picked up automatically). ``adhoc`` and the like are skipped.
 
     Video slug:  <course>/<module-slug>/<Scene>
     Playlist:    one per course (title from course.yaml)
 
 Usage:
-  uv run scripts/video_manifest.py                 # write both files
-  uv run scripts/video_manifest.py --print         # also echo the checklist
+  uv run scripts/video_manifest.py                 # every built course
+  uv run scripts/video_manifest.py --courses harmony-1   # just one
+  uv run scripts/video_manifest.py --print         # also echo each checklist
 """
 
 from __future__ import annotations
@@ -31,8 +37,6 @@ import sys
 from pathlib import Path
 
 import yaml
-
-DEFAULT_COURSES = ["harmony-1", "elementary-1"]
 
 
 def _pretty(slug_or_camel: str) -> str:
@@ -216,31 +220,49 @@ def main() -> int:
     )
     p.add_argument("--build-dir", type=Path, default=Path("build"))
     p.add_argument("--courses-dir", type=Path, default=Path("courses"))
-    p.add_argument("--courses", nargs="+", default=DEFAULT_COURSES)
-    p.add_argument("--mapping", type=Path, default=Path("youtube_uploads.json"))
-    p.add_argument("--manifest", type=Path, default=Path("youtube_manifest.md"))
-    p.add_argument("--print", action="store_true", help="echo the checklist too")
+    p.add_argument("--courses", nargs="+", help="limit to these courses (default: all built)")
+    p.add_argument("--print", action="store_true", help="echo each checklist too")
     args = p.parse_args()
 
-    items = discover(args.courses_dir, args.build_dir, args.courses)
-    if not items:
-        print("No built videos found. Did you run `theoria build`?")
+    if args.courses:
+        courses = args.courses
+    elif args.build_dir.is_dir():
+        courses = sorted(
+            d.name
+            for d in args.build_dir.iterdir()
+            if d.is_dir() and (args.courses_dir / d.name / "course.yaml").is_file()
+        )
+    else:
+        courses = []
+    if not courses:
+        print(f"No built courses found under {args.build_dir}. Did you run `theoria build`?")
         return 1
 
-    existing = json.loads(args.mapping.read_text()) if args.mapping.is_file() else {}
-    mapping = merge_mapping(items, existing)
-    args.mapping.write_text(
-        json.dumps(mapping, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
-    )
-    md = render_markdown(items)
-    args.manifest.write_text(md, encoding="utf-8")
+    total = 0
+    for course in courses:
+        items = discover(args.courses_dir, args.build_dir, [course])
+        if not items:
+            print(f"! {course}: no built videos, skipping")
+            continue
+        out_dir = args.build_dir / course
+        manifest_path = out_dir / "youtube_manifest.md"
+        mapping_path = out_dir / "youtube_uploads.json"
 
-    filled = sum(1 for v in mapping["videos"].values() if v["youtube_id"])
-    print(f"{len(items)} videos across {len(mapping['playlists'])} playlist(s).")
-    print(f"  checklist: {args.manifest}")
-    print(f"  mapping:   {args.mapping}  ({filled}/{len(items)} ids filled in)")
-    if args.print:
-        print("\n" + md)
+        existing = json.loads(mapping_path.read_text()) if mapping_path.is_file() else {}
+        mapping = merge_mapping(items, existing)
+        mapping_path.write_text(
+            json.dumps(mapping, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
+        md = render_markdown(items)
+        manifest_path.write_text(md, encoding="utf-8")
+
+        filled = sum(1 for v in mapping["videos"].values() if v["youtube_id"])
+        print(f"{course}: {len(items)} videos -> {manifest_path} + {mapping_path} "
+              f"({filled}/{len(items)} ids filled in)")
+        total += len(items)
+        if args.print:
+            print("\n" + md)
+    print(f"\n{total} videos across {len(courses)} course(s).")
     return 0
 
 
