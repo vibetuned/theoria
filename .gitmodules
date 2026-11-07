@@ -9,3 +9,12 @@
 [submodule "courses/elementary-2"]
 	path = courses/elementary-2
 	url = git@github.com:vibetuned/theoria-elementary-2.git
+	branch = main
+[submodule "courses/notation-1"]
+	path = courses/notation-1
+	url = git@github.com:vibetuned/theoria-notation-1.git
+	branch = main
+[submodule "courses/rudiments-1"]
+	path = courses/rudiments-1
+	url = git@github.com:vibetuned/theoria-rudiments-1.git
+	branch = main
