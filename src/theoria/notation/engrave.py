@@ -97,6 +97,34 @@ def note_ids(svg: str) -> list[str]:
     ]
 
 
+def note_x_fractions(svg: str) -> dict[str, float]:
+    """Horizontal position of each note's head as a fraction of the canvas
+    width (0 = left edge of the viewBox, 1 = right). Fragment mobjects all
+    share the sentinel's full-canvas bounding box by design, so their
+    centers cannot locate a note — scroll/playhead math uses these
+    fractions instead, mapped through the score's bounding box."""
+    import re
+
+    translate = re.compile(r"translate\(\s*([-\d.]+)")
+    root = etree.fromstring(svg.encode())
+    inner = _inner_canvas(root)
+    x0, _, width, _ = (float(v) for v in inner.get("viewBox").split())
+    fractions = {}
+    for el in root.iter(f"{{{SVG_NS}}}g"):
+        if el.get("class") == "note" and el.get("id"):
+            xs = []
+            for use in el.iter(f"{{{SVG_NS}}}use"):
+                if use.get("x") is not None:  # older Verovio: x/y attributes
+                    xs.append(float(use.get("x")))
+                    continue
+                match = translate.search(use.get("transform") or "")
+                if match:  # newer Verovio: translate(x, y) scale(...)
+                    xs.append(float(match.group(1)))
+            if xs:
+                fractions[el.get("id")] = (min(xs) - x0) / width
+    return fractions
+
+
 def isolate(svg: str, keep_id: str) -> str:
     """A copy of the SVG containing only the `keep_id` subtree (plus defs,
     ancestors, and the sentinel rect)."""

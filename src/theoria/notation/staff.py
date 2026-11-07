@@ -115,6 +115,30 @@ def grand_staff(
 
 ACCIDENTAL_GLYPHS = {"#": "accidentalSharp", "-": "accidentalFlat"}
 
+# standard treble-clef signature positions (diatonic steps, E4 line = 0),
+# in accumulation order: sharps F C G D A E B, flats B E A D G C F
+_SIGNATURE_STEPS = {
+    "#": (8, 5, 9, 6, 3, 7, 4),
+    "-": (4, 7, 3, 6, 2, 5, 1),
+}
+
+
+def signature_glyphs(staff: Staff, key: str, x_start: float = 3.2) -> VGroup:
+    """The key signature of `key` as placed accidental glyphs on a treble
+    staff, starting at `x_start` staff spaces. Works for major and minor
+    keys (music21 supplies the shared signature)."""
+    from music21 import key as m21_key
+
+    sharps = m21_key.Key(key[0].upper() + key[1:], "minor" if key[0].islower() else "major").sharps
+    kind = "#" if sharps >= 0 else "-"
+    glyph_name = ACCIDENTAL_GLYPHS[kind]
+    group = VGroup()
+    for i in range(abs(sharps)):
+        glyph = SmuflGlyph(glyph_name, staff_space=staff.staff_space)
+        staff.place(glyph, x_start + i * 1.1, _SIGNATURE_STEPS[kind][i])
+        group.add(glyph)
+    return group
+
 
 def place_satb(
     staves: dict[str, Staff], pitches: tuple, x_ss: float, duration: str = "half"

@@ -9,6 +9,8 @@ from pydantic import BaseModel
 HARMONIELEHRE_1922 = "Schoenberg, Harmonielehre, 3rd ed. (Universal-Edition, 1922)"
 ELEMENTARY_HARMONY_1920 = "Kitson, Elementary Harmony, Part I (Oxford University Press, 1920)"
 ELEMENTARY_HARMONY_1920_PART2 = "Kitson, Elementary Harmony, Part II (Oxford University Press, 1920)"
+ESSENTIALS_1912 = "Gardner, Essentials of Music Theory, Elementary (Carl Fischer, 1912)"
+NOTATION_1914 = "Gehrkens, Music Notation and Terminology (A. S. Barnes, 1914)"
 
 
 class Citation(BaseModel):
