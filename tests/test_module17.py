@@ -77,3 +77,54 @@ def test_dominant_ninth_transposes_with_spelling():
     assert [p.nameWithOctave for p in first.pitches] == [
         "E2", "G#3", "D4", "F4",
     ]
+
+
+# --- the lesson videos' examples (scenes.py) --------------------------------
+# Four-part chords are checked by tests/test_scene_examples.py; what the
+# Schoenberg checker has no rule for is checked here.
+
+import importlib.util  # noqa: E402
+from pathlib import Path  # noqa: E402
+
+from theoria.core.pitches import pitch_class, semitones_between  # noqa: E402
+
+_MODULE = Path(__file__).parent.parent / "courses/harmony-1/modules/17-nonharmonic-tones"
+_VOICES = ("bass", "tenor", "alto", "soprano")
+
+
+def _scenes():
+    spec = importlib.util.spec_from_file_location("scenes_module17", _MODULE / "scenes.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_lesson_suspensions_are_prepared_and_resolve_by_step():
+    for name, (prep, res, voices, pitches) in _scenes().SUSPENSIONS.items():
+        for voice, pitch in zip(voices, pitches):
+            k = _VOICES.index(voice)
+            assert prep[k] == pitch, f"{name}: {voice} not prepared"
+            assert 1 <= abs(semitones_between(pitch, res[k])) <= 2, f"{name}: {voice} does not resolve by step"
+
+
+def test_lesson_suspensions_keep_the_law_of_the_resolution_tone():
+    """p. 404: the tone of resolution must not sound together with the
+    suspension (the bass excepted, ex. 241); the wrong example breaks it."""
+    scenes = _scenes()
+    for name, (prep, res, voices, pitches) in scenes.SUSPENSIONS.items():
+        late = [_VOICES.index(v) for v in voices]
+        struck = scenes.held_over(res, voices, pitches)
+        targets = {pitch_class(res[k]) for k in late}
+        clash = any(pitch_class(p) in targets for k, p in enumerate(struck) if k not in late and k != 0)
+        assert clash == (name == "struck-against"), name
+
+
+def test_lesson_ninth_chord_is_a_stack_of_thirds():
+    scenes = _scenes()
+    stack = scenes.NINTH_STACK
+    steps = [semitones_between(a, b) % 12 for a, b in zip(stack, stack[1:])]
+    assert all(step in (3, 4) for step in steps)  # third over third over G
+    assert pitch_class(stack[0]) == pitch_class("G")
+    # the four-part form leaves out the fifth and keeps everything else
+    fifth = pitch_class(stack[2])
+    assert {pitch_class(p) for p in scenes.V9} == {pitch_class(p) for p in stack} - {fifth}

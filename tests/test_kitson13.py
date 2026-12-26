@@ -14,6 +14,13 @@ from theoria.rules.kitson import check_chord, check_connection, check_progressio
 MODULE_13 = COURSES_DIR / "elementary-1" / "modules" / "13-diminished-augmented"
 
 
+def _scenes():
+    spec = importlib.util.spec_from_file_location("kitson13_scenes", MODULE_13 / "scenes.py")
+    scenes = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(scenes)
+    return scenes
+
+
 def _chord(entry):
     label, (bass, tenor, alto, soprano) = entry
     return FourPartChord(soprano, alto, tenor, bass, roman=label)
@@ -68,34 +75,47 @@ def test_discord_generator_covers_the_minor_cells():
     assert again.answer_musicxml == exercise.answer_musicxml
 
 
-def test_scene_constants_pass_the_rules():
-    spec = importlib.util.spec_from_file_location(
-        "kitson13_scenes", MODULE_13 / "scenes.py"
-    )
-    scenes = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(scenes)
+# warnings a good lesson example carries on purpose: the displaced sixth of
+# III+6 must fall (ch. XIII §5, read with ch. XIV §3), so the common tone
+# cannot be held into the tonic
+ALLOWED_WARNINGS = {"augmented-cadence": {"KIT-COMMON-TONE"}}
 
-    for key, sequence in (("C", scenes.DIMINISHED), ("a", scenes.AUGMENTED)):
-        progression = Progression(
-            key=key, chords=tuple(_chord(entry) for entry in sequence)
-        )
-        errors = [
-            v
-            for v in check_progression(progression)
-            if v.severity == Severity.ERROR
-        ]
-        assert errors == [], (key, errors)
-    # the lessons' highlights are real: F prepared then falling; G# held then rising
-    assert scenes.DIMINISHED[0][1][3] == scenes.DIMINISHED[1][1][3] == "F5"
-    assert scenes.AUGMENTED[0][1][1] == scenes.AUGMENTED[1][1][1] == "G#3"
-    assert scenes.AUGMENTED[2][1][1] == "A3"
+
+def test_lesson_examples_are_clean_and_show_their_point():
+    """tests/test_scene_examples.py fails any unintended ERROR; here the
+    good examples must be warning-free too, and the lessons' highlights
+    must be real."""
+    scenes = _scenes()
+    for name, example in scenes.CHORD_EXAMPLES.items():
+        if example.get("expect"):
+            continue
+        chords = [_chord(entry) for entry in example["chords"]]
+        if example.get("connect", True) and len(chords) > 1:
+            found = check_progression(Progression(key=example["key"], chords=tuple(chords)))
+        else:
+            found = [v for c in chords for v in check_chord(c, example["key"])]
+        assert {v.rule_id for v in found} <= ALLOWED_WARNINGS.get(name, set()), (name, found)
+        assert all(v.severity == Severity.WARNING for v in found), name
+    # preparation: F stands in the same part before vii° and falls after it
+    iv, vii, i = (voices for _, voices in scenes.CHORD_EXAMPLES["prepared"]["chords"])
+    assert iv[2] == vii[2] == "F4" and i[2] == "E4"
+    # III+: the leading note is held over from V and rises to A
+    v, aug, tonic = (voices for _, voices in scenes.CHORD_EXAMPLES["augmented-to-i"]["chords"])
+    assert v[2] == aug[2] == "G#4" and tonic[2] == "A4"
+    # III+6 is V with C where B would be — one voice differs
+    v, aug6 = (voices for _, voices in scenes.CHORD_EXAMPLES["v-and-iii6"]["chords"])
+    assert [(a, b) for a, b in zip(v, aug6) if a != b] == [("B3", "C4")]
 
 
 def test_module13_loads_and_builds_exercises(tmp_path):
     module = load_module(MODULE_13)
     assert [lesson.scene for lesson in module.lessons] == [
-        "ThePreparedDiscord",
-        "TheAugmentedMediant",
+        "TheDiminishedTriads",
+        "PreparingTheDiscord",
+        "ResolvingTheDiscord",
+        "NeverDoubled",
+        "TheAugmentedTriad",
+        "AugmentedDominant",
     ]
     out = build_module(MODULE_13, skip_videos=True, out_root=tmp_path)
     manifests = sorted((out / "exercises").rglob("exercise.yaml"))

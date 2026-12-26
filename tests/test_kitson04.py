@@ -1,14 +1,12 @@
 """elementary-1 module 04 (Kitson ch. IV): ii and vi, closes, false cadence."""
 
-import importlib.util
-
 from conftest import sonorities
-from theoria.core import FourPartChord, Progression
+from theoria.core import FourPartChord
 from theoria.courses import build_module, load_module
 from theoria.exercises import GENERATORS
 from theoria.paths import COURSES_DIR
 from theoria.rules import Severity
-from theoria.rules.kitson import check_connection, check_progression
+from theoria.rules.kitson import check_connection
 
 MODULE_04 = COURSES_DIR / "elementary-1" / "modules" / "04-supertonic-submediant"
 
@@ -86,36 +84,21 @@ def test_secondary_plans_include_the_new_chords():
             assert not (a == 2 and b == 1)
 
 
-def test_scene_constants_pass_the_rules():
-    spec = importlib.util.spec_from_file_location(
-        "kitson04_scenes", MODULE_04 / "scenes.py"
-    )
-    scenes = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(scenes)
-
-    for key, pair in (("C", scenes.FALSE_MAJOR), ("a", scenes.FALSE_MINOR)):
-        chords = tuple(
-            FourPartChord(p[3], p[2], p[1], p[0], roman=label)
-            for label, p in pair
-        )
-        progression = Progression(key=key, chords=chords)
-        errors = [
-            v
-            for v in check_progression(progression)
-            if v.severity == Severity.ERROR
-        ]
-        assert errors == [], (key, errors)
-        # the doubled third the lesson highlights really is doubled
-        submediant_label, submediant = pair[1]
-        third_pitches = scenes.DOUBLED_THIRDS[submediant_label]
-        assert all(p in submediant for p in third_pitches)
+# the module's scene chords are checked by tests/test_scene_examples.py
+# (scenes.py CHORD_EXAMPLES), like every harmony module in the new lesson style
 
 
 def test_module04_loads_and_builds_exercises(tmp_path):
     module = load_module(MODULE_04)
     assert [lesson.scene for lesson in module.lessons] == [
         "TheSecondaryTriads",
+        "NewHalfCloses",
+        "TheTritoneStep",
+        "NeverIIToI",
         "TheFalseCadence",
+        "FalseCadenceInMinor",
+        "ExposedFifths",
+        "ApproachingTheFullClose",
     ]
     out = build_module(MODULE_04, skip_videos=True, out_root=tmp_path)
     manifests = sorted((out / "exercises").rglob("exercise.yaml"))

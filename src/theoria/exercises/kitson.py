@@ -842,10 +842,11 @@ def sixth_arrangement(key: str = "C", items: int = 4, seed: int = 1) -> Exercise
     for degree in degrees:
         voicings = _sixth_voicings(degree, key)
         by_bass: dict[str, list[FourPartChord]] = {}
+        # the instructions say "double the root or the fifth": warning-free
+        # voicings only (a doubled bass = doubled third is a warning, and
+        # 15 of 32 answer chords used to double it)
         for voicing in voicings:
-            if any(
-                v.severity == Severity.ERROR for v in _kitson_chord(voicing, key)
-            ):
+            if _kitson_chord(voicing, key):
                 continue
             by_bass.setdefault(voicing.bass, []).append(voicing)
         eligible = sorted(
@@ -1244,9 +1245,15 @@ def _realize_passing(pair, key: str, rng: random.Random):
             )
         ]
 
+    def warnings(chord):
+        return len(_kitson_chord(chord, key))
+
     firsts = clean(_degree_options(pair[0], key))
     seconds = clean(_degree_options(pair[1], key))
-    rng.shuffle(firsts)
+    # rank like _realize_options: fewest warnings first (a doubled major
+    # third is a warning, not an error — a plain shuffle let C3-E3-E4-G4
+    # through when C3-G3-E4-G4 was available), the seeded rng breaks ties
+    firsts.sort(key=lambda v: (warnings(v), rng.random()))
     for first in firsts:
         candidates = []
         for second in seconds:
@@ -1254,10 +1261,8 @@ def _realize_passing(pair, key: str, rng: random.Random):
                 continue
             if abs(_generic_leap(first.soprano, second.soprano).generic.directed) != 3:
                 continue
-            if any(
-                x.severity == Severity.ERROR
-                for x in _kitson_connection(first, second, key)
-            ):
+            connection = _kitson_connection(first, second, key)
+            if any(x.severity == Severity.ERROR for x in connection):
                 continue
             try:
                 passing = _passing_tone(first.soprano, second.soprano, key)
@@ -1272,9 +1277,9 @@ def _realize_passing(pair, key: str, rng: random.Random):
                 abs(semitones_between(a, b))
                 for a, b in zip(first.pitches()[1:], second.pitches()[1:])
             )
-            candidates.append((motion, rng.random(), second, passing))
+            candidates.append((len(connection) + warnings(second), motion, rng.random(), second, passing))
         if candidates:
-            _, _, second, passing = min(candidates, key=lambda item: item[:2])
+            *_, second, passing = min(candidates, key=lambda item: item[:3])
             _validated([first, second], key)
             return first, second, passing
     raise ValueError(f"No passing-note connection for {pair} in {key}")
@@ -1493,7 +1498,8 @@ def _auxiliary_64_cell(key: str, rng: random.Random):
     mid_degree = 4 if degree == 1 else 1  # the chord whose fifth is that bass
     plan = [(degree, ""), (mid_degree, "6/4"), (degree, "")]
     firsts = _item_options(plan[0], key)
-    rng.shuffle(firsts)
+    # fewest warnings first, seeded ties (see _realize_passing)
+    firsts.sort(key=lambda v: (len(_kitson_chord(v, key)), rng.random()))
     for first in firsts:
         mids = [
             v for v in _item_options(plan[1], key) if v.bass == first.bass
@@ -1612,7 +1618,8 @@ def _realize_accented(pair, key: str, rng: random.Random):
 
     firsts = clean(_degree_options(pair[0], key))
     seconds = clean(_item_options(pair[1], key))
-    rng.shuffle(firsts)
+    # fewest warnings first, seeded ties (see _realize_passing)
+    firsts.sort(key=lambda v: (len(_kitson_chord(v, key)), rng.random()))
     for first in firsts:
         candidates = []
         for second in seconds:
@@ -1637,9 +1644,9 @@ def _realize_accented(pair, key: str, rng: random.Random):
                 abs(semitones_between(a, b))
                 for a, b in zip(first.pitches()[1:], second.pitches()[1:])
             )
-            candidates.append((motion, rng.random(), second, accented))
+            candidates.append((len(_kitson_chord(second, key)), motion, rng.random(), second, accented))
         if candidates:
-            _, _, second, accented = min(candidates, key=lambda item: item[:2])
+            *_, second, accented = min(candidates, key=lambda item: item[:3])
             _validated([first, second], key)
             return first, second, accented
     raise ValueError(f"No accented-passing connection for {pair} in {key}")
@@ -2036,6 +2043,10 @@ def auxiliary_decoration(key: str = "C", items: int = 4, seed: int = 1) -> Exerc
                     x.severity == Severity.ERROR for x in _kitson_chord(v, key)
                 )
             ]
+            # warning-free voicings only when there are any (no needless
+            # doubled thirds in the given chord)
+            fewest = min(len(_kitson_chord(v, key)) for v in pool)
+            pool = [v for v in pool if len(_kitson_chord(v, key)) == fewest]
             chord = pool[rng.randrange(len(pool))]
             try:
                 auxiliary = _auxiliary_for(chord, above, key)
@@ -2048,7 +2059,9 @@ def auxiliary_decoration(key: str = "C", items: int = 4, seed: int = 1) -> Exerc
         plans.append(
             [degree_label(degree, key), "upper" if above else "lower", auxiliary]
         )
-        label = degree_label(degree, key)
+        # say which neighbour: upper and lower are both legal, and the app
+        # accepts only the one in the answer key
+        label = f"{degree_label(degree, key)} ({'upper' if above else 'lower'})"
         worksheet.append(_measure(number, label, list(chord.pitches()), key))
         answer.append(_auxiliary_measures(number, label, chord, auxiliary, key))
         number += 1

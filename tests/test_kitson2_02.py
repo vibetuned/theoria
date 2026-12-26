@@ -5,11 +5,11 @@ diminished seventh."""
 import importlib.util
 
 from conftest import sonorities
-from theoria.core import FourPartChord, Progression
+from theoria.core import FourPartChord
 from theoria.courses import build_module, load_module
 from theoria.exercises import GENERATORS
 from theoria.paths import COURSES_DIR
-from theoria.rules import Severity, kitson2
+from theoria.rules import kitson2
 from theoria.rules.schoenberg import _roman_parts
 
 MODULE_02 = COURSES_DIR / "elementary-2" / "modules" / "02-sevenths-particular-uses"
@@ -102,34 +102,29 @@ def test_generators_cover_the_particular_uses():
     assert len(sonorities(context.answer_musicxml)) == 12
 
 
-def test_scene_constants_pass_the_rules():
+def test_scene_chords_do_what_the_captions_say():
+    # the chords themselves are checked by tests/test_scene_examples.py
+    # (scenes.py CHORD_EXAMPLES); here: the captions' claims about them
     spec = importlib.util.spec_from_file_location(
         "kitson2_02_scenes", MODULE_02 / "scenes.py"
     )
     scenes = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(scenes)
-
-    def _chord(entry):
-        label, (bass, tenor, alto, soprano) = entry
-        return FourPartChord(soprano, alto, tenor, bass, roman=label)
-
-    for name, entries in (
-        ("added-sixth", scenes.ADDED_SIXTH),
-        ("iv7-to-v", scenes.IV7_TO_V),
-        ("leading-seventh", scenes.LEADING_SEVENTH),
-        ("borrowed-dim7", scenes.BORROWED_DIM7),
-    ):
-        progression = Progression(key="C", chords=tuple(_chord(e) for e in entries))
-        errors = [
-            v
-            for v in kitson2.check_progression(progression, free_sevenths=True)
-            if v.severity == Severity.ERROR
-        ]
-        assert errors == [], (name, errors)
-    # the added-sixth demo really holds the seventh still
-    assert "C5" in scenes.ADDED_SIXTH[1][1] and "C5" in scenes.ADDED_SIXTH[2][1]
-    # the borrowed chord really carries the flattened tone
-    assert "A-4" in scenes.BORROWED_DIM7[1][1]
+    # the added sixth holds its C (soprano) still into I; vi6/5 its G (alto)
+    assert scenes.II65[3] == scenes.I_LOW[3] == "C5"
+    assert scenes.VI65[2] == scenes.V_FROM_VI65[2] == "G4"
+    assert scenes.VI65_A[1] == "F#3" and scenes.VI65_A[2] == scenes.V_A[2] == "E4"
+    # freed resolutions: E onto D (tenor), G onto F (soprano), A onto G (alto)
+    assert (scenes.IV7[1], scenes.V_FROM_IV7[1]) == ("E4", "D4")
+    assert (scenes.VI7[3], scenes.V7_FROM_VI7[3]) == ("G5", "F5")
+    assert (scenes.VII7[2], scenes.V65[2]) == ("A4", "G4")
+    # IV6/5: the seventh E below the root F, then above it
+    assert scenes.IV65_BELOW[1] == "E4" and scenes.IV65_BELOW[2] == "F4"
+    assert scenes.IV65_ABOVE[3] == "E5" and scenes.IV65_ABOVE[2] == "F4"
+    # the borrowed chord really carries the flattened tone, falling to G
+    assert scenes.DIM7_C[2] == "A-4" and scenes.I_HIGH[2] == "G4"
+    examples = scenes.CHORD_EXAMPLES
+    assert examples["borrowed-diminished-seventh"]["options"] == {"free_sevenths": True}
 
 
 def test_minor_forms_follow_the_transcribed_figures():
@@ -171,7 +166,10 @@ def test_module02_loads_and_builds_exercises(tmp_path):
     assert module.book.pages == "17-23"
     assert [lesson.scene for lesson in module.lessons] == [
         "TheAddedSixth",
+        "AddedSixthOnTheTonic",
         "FreedResolutions",
+        "TheLeadingSeventh",
+        "SeventhAboveTheRoot",
         "TheDiminishedSeventh",
     ]
     out = build_module(MODULE_02, skip_videos=True, out_root=tmp_path)

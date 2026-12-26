@@ -2,15 +2,24 @@
 
 import importlib.util
 
+from music21 import pitch as m21_pitch
+
 from conftest import sonorities
 from theoria.core import FourPartChord
 from theoria.courses import build_module, load_module
 from theoria.exercises import GENERATORS
 from theoria.paths import COURSES_DIR
 from theoria.rules import Severity
-from theoria.rules.kitson import check_auxiliary
+from theoria.rules.kitson import check_auxiliary, check_chord
 
 MODULE_15 = COURSES_DIR / "elementary-1" / "modules" / "15-auxiliary-notes"
+
+
+def _scenes():
+    spec = importlib.util.spec_from_file_location("kitson15_scenes", MODULE_15 / "scenes.py")
+    scenes = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(scenes)
+    return scenes
 
 
 def _chord(entry):
@@ -82,33 +91,34 @@ def test_auxiliary_generator_shapes():
     assert set(directions) == {"upper", "lower"}
 
 
-def test_scene_constants_pass_the_checker():
-    spec = importlib.util.spec_from_file_location(
-        "kitson15_scenes", MODULE_15 / "scenes.py"
-    )
-    scenes = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(scenes)
-
-    major = _chord(scenes.CHORD)
-    for aux in (scenes.UPPER_AUX, scenes.LOWER_AUX):
-        assert not [
-            v
-            for v in check_auxiliary(major, "soprano", aux, "C")
-            if v.severity == Severity.ERROR
-        ], aux
-    minor = _chord(scenes.MINOR_CHORD)
-    assert not [
-        v
-        for v in check_auxiliary(minor, "soprano", scenes.MINOR_AUX, "a")
-        if v.severity == Severity.ERROR
-    ]
+def test_lesson_auxiliaries_follow_chapter_xv():
+    """Every auxiliary a video shows (scenes.AUX_EXAMPLES) is checked like
+    the chords in tests/test_scene_examples.py: a good one fires nothing; a
+    deliberately wrong one fires exactly the rule it exists to show. The
+    chords themselves sit in CHORD_EXAMPLES, warning-free."""
+    scenes = _scenes()
+    for name, example in scenes.AUX_EXAMPLES.items():
+        chord = _chord(example["chord"])
+        found = {v.rule_id for v in check_auxiliary(chord, example["voice"], example["aux"], example["key"])}
+        assert found == set(example.get("expect", ())), (name, found)
+        # the auxiliary is a step from the note it decorates
+        tone = dict(zip(("bass", "tenor", "alto", "soprano"), example["chord"][1]))[example["voice"]]
+        assert 1 <= abs(m21_pitch.Pitch(example["aux"]).ps - m21_pitch.Pitch(tone).ps) <= 3, name
+    for name, example in scenes.CHORD_EXAMPLES.items():
+        for label, voices in example["chords"]:
+            assert check_chord(_chord((label, voices)), example["key"]) == [], (name, label)
 
 
 def test_module15_loads_and_builds_exercises(tmp_path):
     module = load_module(MODULE_15)
     assert [lesson.scene for lesson in module.lessons] == [
         "TheAuxiliaryNote",
-        "TheLowerNeighbour",
+        "UpperAuxiliaries",
+        "UpperAuxiliariesInMinor",
+        "BelowTheRoot",
+        "BelowTheThird",
+        "BelowTheFifth",
+        "TheAppoggiatura",
     ]
     out = build_module(MODULE_15, skip_videos=True, out_root=tmp_path)
     manifests = sorted((out / "exercises").rglob("exercise.yaml"))

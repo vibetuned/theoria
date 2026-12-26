@@ -79,7 +79,7 @@ class NamedNotehead(SmuflGlyph):
     syllable (Do, Re, Mi, Fa, Sol, La, Ti/Si)."""
 
     def __init__(self, name: str, duration: str = "quarter", **kwargs):
-        glyph = f"note{name.capitalize()}{_NAMED_HEAD_SUFFIX[duration]}"
+        glyph = f"note{name[:1].upper()}{name[1:]}{_NAMED_HEAD_SUFFIX[duration]}"
         super().__init__(glyph, **kwargs)
 
 

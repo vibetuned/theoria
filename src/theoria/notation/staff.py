@@ -18,6 +18,10 @@ from theoria.theme import INK
 
 CLEF_STEPS = {"gClef": 2, "fClef": 6}  # reference line: G line / F line
 STAFF_REFERENCE = {"treble": "E4", "bass": "G2"}  # pitch of the bottom line
+# minimum space between the two staves of a grand staff, in staff spaces:
+# room for a tenor's ledger lines (to G4) and an alto's (to A3) to read
+# unambiguously as belonging to their own staff
+MIN_GAP_SS = 6.0
 
 
 class Staff(VGroup):
@@ -103,7 +107,19 @@ def grand_staff(
     bass_y: float = -0.2,
 ) -> dict[str, Staff]:
     """A treble+bass staff pair, centered horizontally, not yet on a scene.
-    Returns {"treble": Staff, "bass": Staff} (add clefs via .clef())."""
+    Returns {"treble": Staff, "bass": Staff} (add clefs via .clef()).
+
+    The staves are kept at least MIN_GAP_SS staff spaces apart. The old
+    defaults (centres 1.8 apart at 0.28) left ~2.4 staff spaces between
+    them, so a tenor F4 on bass-staff ledger lines sat exactly where the
+    treble's E4 line is — chords read a step off (V13 lost its seventh,
+    G major read as G7). A gap that is too small is widened, mostly
+    upward (captions live at the bottom edge)."""
+    min_distance = (4 + MIN_GAP_SS) * staff_space
+    if treble_y - bass_y < min_distance:
+        extra = min_distance - (treble_y - bass_y)
+        treble_y += 0.65 * extra
+        bass_y -= 0.35 * extra
     staves = {}
     for name, y in (("treble", treble_y), ("bass", bass_y)):
         staff = Staff(width_ss=width_ss, staff_space=staff_space)
@@ -123,19 +139,25 @@ _SIGNATURE_STEPS = {
 }
 
 
-def signature_glyphs(staff: Staff, key: str, x_start: float = 3.2) -> VGroup:
+# a clef's signature steps relative to the treble's (bass: a third lower
+# on the staff, i.e. every step two lower)
+_SIGNATURE_SHIFT = {"treble": 0, "bass": -2}
+
+
+def signature_glyphs(staff: Staff, key: str, x_start: float = 3.2, clef: str = "treble") -> VGroup:
     """The key signature of `key` as placed accidental glyphs on a treble
-    staff, starting at `x_start` staff spaces. Works for major and minor
-    keys (music21 supplies the shared signature)."""
+    (or `clef="bass"`) staff, starting at `x_start` staff spaces. Works for
+    major and minor keys (music21 supplies the shared signature)."""
     from music21 import key as m21_key
 
     sharps = m21_key.Key(key[0].upper() + key[1:], "minor" if key[0].islower() else "major").sharps
     kind = "#" if sharps >= 0 else "-"
     glyph_name = ACCIDENTAL_GLYPHS[kind]
+    shift = _SIGNATURE_SHIFT[clef]
     group = VGroup()
     for i in range(abs(sharps)):
         glyph = SmuflGlyph(glyph_name, staff_space=staff.staff_space)
-        staff.place(glyph, x_start + i * 1.1, _SIGNATURE_STEPS[kind][i])
+        staff.place(glyph, x_start + i * 1.1, _SIGNATURE_STEPS[kind][i] + shift)
         group.add(glyph)
     return group
 

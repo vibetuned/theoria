@@ -3,13 +3,14 @@
 import importlib.util
 
 from conftest import sonorities
-from theoria.core import FourPartChord, Progression
+from theoria.core import FourPartChord
+from theoria.core.pitches import semitones_between
 from theoria.courses import build_module, load_module
 from theoria.exercises import GENERATORS
 from theoria.exercises.kitson import _passing_tone
 from theoria.paths import COURSES_DIR
 from theoria.rules import Severity
-from theoria.rules.kitson import check_passing_note, check_progression
+from theoria.rules.kitson import check_passing_note
 
 MODULE_09 = COURSES_DIR / "elementary-1" / "modules" / "09-passing-notes-minor"
 
@@ -50,46 +51,62 @@ def test_minor_answers_are_deterministic_and_engravable():
     assert all(len(chord.pitches) == 4 for chord in answers)
 
 
-def test_scene_constants():
+def _scenes():
     spec = importlib.util.spec_from_file_location(
         "kitson09_scenes", MODULE_09 / "scenes.py"
     )
     scenes = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(scenes)
+    return scenes
 
-    for pair, passing in (
-        (scenes.NATURAL_SEVEN, scenes.NATURAL_SEVEN_PASSING),
-        (scenes.RAISED_SIX, scenes.RAISED_SIX_PASSING),
-    ):
-        chords = tuple(_chord(entry) for entry in pair)
-        progression = Progression(key="a", chords=chords)
-        errors = [
-            v
-            for v in check_progression(progression)
-            if v.severity == Severity.ERROR
-        ]
-        assert errors == [], (pair[0][0], errors)
-        assert not [
-            v
-            for v in check_passing_note(chords[0], chords[1], "soprano", passing, "a")
-            if v.severity == Severity.ERROR
-        ]
 
-    # the double step: both passing tones pass by step in one direction
-    double = tuple(_chord(entry) for entry in scenes.DOUBLE)
-    progression = Progression(key="a", chords=double)
-    assert not [
-        v for v in check_progression(progression) if v.severity == Severity.ERROR
-    ]
-    line = (double[0].soprano, *scenes.DOUBLE_PASSING, double[1].soprano)
-    assert line == ("A4", "G4", "F4", "E4")
+# the module's scene chords are checked by tests/test_scene_examples.py
+# (scenes.py CHORD_EXAMPLES); the passing notes the videos draw between
+# them are checked here
+
+
+def test_scene_passing_notes():
+    scenes = _scenes()
+    for name, example in scenes.PASSING_EXAMPLES.items():
+        progression = scenes.CHORD_EXAMPLES[example["chords"]]
+        first, second = (_chord(entry) for entry in progression["chords"])
+        voice, notes = example["voice"], example["notes"]
+        expect = set(example.get("expect", ()))
+        if len(notes) == 1:
+            violations = check_passing_note(first, second, voice, notes[0], progression["key"])
+            fired = {v.rule_id for v in violations}
+            errors = {v.rule_id for v in violations if v.severity == Severity.ERROR}
+            assert expect <= fired, (name, fired)
+            assert errors <= expect, (name, errors)
+            if not expect:  # the right filler is the curious-table one
+                assert notes[0] == _passing_tone(first.soprano, second.soprano, "a"), name
+            continue
+        # two in a row (ch. IX §2): over i or VI, a fourth walked by step
+        # in one direction, never an augmented second
+        assert progression["chords"][0][0] in ("i", "VI"), name
+        line = [first.soprano, *notes, second.soprano]
+        moves = [semitones_between(a, b) for a, b in zip(line, line[1:])]
+        assert all(1 <= abs(m) <= 2 for m in moves), (name, line)
+        assert len({m > 0 for m in moves}) == 1, (name, line)
+        assert abs(sum(moves)) == 5, (name, line)
+
+
+def test_scene_shows_both_curious_tones():
+    scenes = _scenes()
+    good = {
+        example["notes"][0]
+        for example in scenes.PASSING_EXAMPLES.values()
+        if len(example["notes"]) == 1 and not example.get("expect")
+    }
+    assert good == {"G4", "F#4"}
 
 
 def test_module09_loads_and_builds_exercises(tmp_path):
     module = load_module(MODULE_09)
     assert [lesson.scene for lesson in module.lessons] == [
-        "TheCuriousPassing",
-        "TheDoubleStep",
+        "MinorSeventhPasses",
+        "MajorSixthPasses",
+        "TwoInARowMinor",
     ]
     out = build_module(MODULE_09, skip_videos=True, out_root=tmp_path)
     manifests = sorted((out / "exercises").rglob("exercise.yaml"))

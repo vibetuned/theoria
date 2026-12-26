@@ -1,17 +1,14 @@
 """elementary-1 module 06 (Kitson ch. VI): first inversions in minor."""
 
-import importlib.util
-
 from music21 import pitch as m21_pitch
 
 from conftest import sonorities
-from theoria.core import FourPartChord, Progression
 from theoria.courses import build_module, load_module
 from theoria.exercises import GENERATORS
 from theoria.exercises.kitson import _sixth_voicings
 from theoria.paths import COURSES_DIR
 from theoria.rules import Severity
-from theoria.rules.kitson import check_chord, check_progression
+from theoria.rules.kitson import check_chord
 
 MODULE_06 = COURSES_DIR / "elementary-1" / "modules" / "06-first-inversions-minor"
 
@@ -62,29 +59,19 @@ def test_minor_figured_phrase_uses_the_raised_leading_note():
     assert "G" not in names  # harmonic minor only, no natural seventh
 
 
-def test_scene_constants_pass_the_rules():
-    spec = importlib.util.spec_from_file_location(
-        "kitson06_scenes", MODULE_06 / "scenes.py"
-    )
-    scenes = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(scenes)
-
-    chords = tuple(
-        FourPartChord(p[3], p[2], p[1], p[0], roman=label)
-        for label, p in scenes.MINOR_APPROACH
-    )
-    progression = Progression(key="a", chords=chords)
-    errors = [
-        v for v in check_progression(progression) if v.severity == Severity.ERROR
-    ]
-    assert errors == [], errors
+# the module's scene chords are checked by tests/test_scene_examples.py
+# (scenes.py CHORD_EXAMPLES), like every harmony module in the new lesson style
 
 
 def test_module06_loads_and_builds_exercises(tmp_path):
     module = load_module(MODULE_06)
     assert [lesson.scene for lesson in module.lessons] == [
-        "TheMinorSixths",
-        "MinorSixthCadences",
+        "MinorSixthChords",
+        "MajorAndMinorCompared",
+        "TheLeadingNoteInTheBass",
+        "TwoMelodicFences",
+        "ThePassingSixthInMinor",
+        "MinorCadenceApproaches",
     ]
     out = build_module(MODULE_06, skip_videos=True, out_root=tmp_path)
     manifests = sorted((out / "exercises").rglob("exercise.yaml"))

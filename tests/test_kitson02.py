@@ -141,36 +141,8 @@ def test_cadence_writing_covers_the_catalogue():
     assert all(len(chord.pitches) == 4 for chord in answers)
 
 
-def test_scene_constants_pass_the_rules():
-    spec = importlib.util.spec_from_file_location(
-        "kitson02_scenes", MODULE_02 / "scenes.py"
-    )
-    scenes = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(scenes)
-
-    for label, chord in [("I", c) for c in scenes.GOOD_ARRANGEMENTS]:
-        bass, tenor, alto, soprano = chord
-        parsed = FourPartChord(soprano, alto, tenor, bass, roman=label)
-        assert [
-            v for v in check_chord(parsed, "C") if v.severity == Severity.ERROR
-        ] == []
-
-    for _, _, (first_label, first), (second_label, second) in scenes.CADENCES:
-        a = FourPartChord(first[3], first[2], first[1], first[0], roman=first_label)
-        b = FourPartChord(
-            second[3], second[2], second[1], second[0], roman=second_label
-        )
-        progression = Progression(key="C", chords=(a, b))
-        errors = [
-            v
-            for v in check_progression(progression)
-            if v.severity == Severity.ERROR
-        ]
-        assert errors == [], (first_label, second_label, errors)
-
-    bad = scenes.BAD_DOUBLED_THIRD
-    parsed = FourPartChord(bad[3], bad[2], bad[1], bad[0], roman="I")
-    assert "KIT-DBL-3RD" in {v.rule_id for v in check_chord(parsed, "C")}
+# the module's scene chords are checked by tests/test_scene_examples.py
+# (scenes.py EXAMPLES), like every harmony module in the new lesson style
 
 
 def test_module02_loads_and_builds_exercises(tmp_path):
@@ -178,8 +150,15 @@ def test_module02_loads_and_builds_exercises(tmp_path):
     assert module.course_slug == "elementary-1"
     assert [lesson.scene for lesson in module.lessons] == [
         "ThePrimaryTriads",
-        "FourVoicesSATB",
-        "TheThreeCadences",
+        "HearingIVandV",
+        "FourVoices",
+        "DoublingTheRoot",
+        "SpacingTheVoices",
+        "OneNoteTwoChords",
+        "ConnectingChords",
+        "NoConsecutiveFifths",
+        "ThePerfectCadence",
+        "PlagalAndHalfCadences",
     ]
     out = build_module(MODULE_02, skip_videos=True, out_root=tmp_path)
     manifests = sorted((out / "exercises").rglob("exercise.yaml"))

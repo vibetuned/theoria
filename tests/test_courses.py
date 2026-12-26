@@ -12,9 +12,11 @@ def test_load_module():
     assert module.course_slug == "harmony-1"
     assert module.book.pages == "43-53"
     assert [lesson.scene for lesson in module.lessons] == [
-        "FourPartSetting",
         "HarmonicBand",
         "ShortestWay",
+        "WhichChordsShare",
+        "ThreeQuestions",
+        "LittlePhrases",
     ]
     assert {c.type for c in module.exercises} == {"chord-connection", "saetzchen"}
 

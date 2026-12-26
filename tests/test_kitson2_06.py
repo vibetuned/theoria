@@ -80,7 +80,11 @@ def test_generators_cover_the_catalogue():
     assert all(plan[0] == "5/2" for plan in bass.params["plans"])
 
 
-def test_scene_constants_pass_the_rules():
+def test_scene_suspensions_pass_check_suspension():
+    """Every suspension a lesson video shows (scenes.py CHORD_EXAMPLES
+    entries carrying `suspension`) is run through the ch. VI rules: the
+    ids in `special_expect` must fire, no other ERROR may. The plain
+    progressions themselves are checked by tests/test_scene_examples.py."""
     spec = importlib.util.spec_from_file_location(
         "kitson2_06_scenes", MODULE_06 / "scenes.py"
     )
@@ -91,24 +95,29 @@ def test_scene_constants_pass_the_rules():
         label, (bass, tenor, alto, soprano) = entry
         return FourPartChord(soprano, alto, tenor, bass, roman=label)
 
-    prep, res = (_chord(e) for e in scenes.SUSPENSION_43)
-    assert not any(
-        v.severity == Severity.ERROR
-        for v in kitson2.check_suspension(prep, res, "soprano", scenes.SUSPENDED_43, "C")
-    )
-    prep, res = (_chord(e) for e in scenes.BASS_52)
-    assert not any(
-        v.severity == Severity.ERROR
-        for v in kitson2.check_suspension(prep, res, "bass", scenes.SUSPENDED_BASS, "C")
-    )
-    # Pedro's transcribed 9-8 figure, verbatim
-    prep, res = (_chord(e) for e in scenes.ORNAMENT_PAIR)
-    assert not any(
-        v.severity == Severity.ERROR
-        for v in kitson2.check_suspension(
-            prep, res, "soprano", scenes.ORNAMENT_SUSPENDED, "C"
-        )
-    )
+    checked = 0
+    for name, example in scenes.CHORD_EXAMPLES.items():
+        if "suspension" not in example:
+            continue
+        prep, res = (_chord(e) for e in example["chords"])
+        voice, pitch = example["suspension"]
+        violations = kitson2.check_suspension(prep, res, voice, pitch, example["key"])
+        fired = {v.rule_id for v in violations}
+        errors = {v.rule_id for v in violations if v.severity == Severity.ERROR}
+        expect = set(example.get("special_expect", ()))
+        assert expect <= fired, (name, sorted(expect - fired))
+        assert errors <= expect, (name, sorted(errors - expect))
+        checked += 1
+    assert checked >= 10
+    # the three wrong suspensions each show their own law
+    specials = {
+        name: example.get("special_expect")
+        for name, example in scenes.CHORD_EXAMPLES.items()
+        if example.get("special_expect")
+    }
+    assert set().union(*specials.values()) == {
+        "KIT2-SUS-STRIKE", "KIT2-SUS-BASS", "KIT2-SUS-UP"
+    }
 
 
 def test_module06_loads_and_builds_exercises(tmp_path):
@@ -116,7 +125,12 @@ def test_module06_loads_and_builds_exercises(tmp_path):
     assert module.book.pages == "53-64"
     assert [lesson.scene for lesson in module.lessons] == [
         "TheSuspension",
+        "NamingSuspensions",
+        "NotAgainstItsResolution",
+        "TheStrongBeat",
+        "SuspensionsKeepTheirFaults",
         "TheBassSuspension",
+        "RisingSuspensions",
         "OrnamentalResolutions",
     ]
     out = build_module(MODULE_06, skip_videos=True, out_root=tmp_path)

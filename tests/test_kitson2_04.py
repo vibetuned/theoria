@@ -3,12 +3,12 @@ pivot chords, key establishment, transition, false relation."""
 
 import importlib.util
 
-from theoria.core import FourPartChord, Progression
+from theoria.core import FourPartChord
 from theoria.courses import build_module, load_module
 from theoria.exercises import GENERATORS
 from theoria.exercises.kitson2 import _pivot_choice, _related_keys
 from theoria.paths import COURSES_DIR
-from theoria.rules import Severity, kitson2
+from theoria.rules import kitson2
 
 MODULE_04 = COURSES_DIR / "elementary-2" / "modules" / "04-modulation-a"
 
@@ -71,58 +71,61 @@ def test_generators_cover_all_related_keys():
     assert "e" not in {p[0] for p in trans.params["plans"]}
 
 
-def test_scene_constants_pass_the_rules():
+def test_scene_seams_follow_the_rules():
+    # each key's segment is checked by tests/test_scene_examples.py
+    # (CHORD_EXAMPLES); here: what happens AT the seams between the keys
     spec = importlib.util.spec_from_file_location(
         "kitson2_04_scenes", MODULE_04 / "scenes.py"
     )
     scenes = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(scenes)
 
-    def _chord(entry, roman=None):
-        label, (bass, tenor, alto, soprano) = entry
-        return FourPartChord(soprano, alto, tenor, bass, roman=roman or label)
+    def _chord(voices, roman):
+        bass, tenor, alto, soprano = voices
+        return FourPartChord(soprano, alto, tenor, bass, roman=roman)
 
-    # pivot scheme: first segment in C, second in G, pivot wearing each name
-    chords = scenes.PIVOT_SCHEME
-    first_seg = Progression(
-        key="C", chords=(_chord(chords[0]), _chord(chords[1], "vi"))
-    )
-    second_seg = Progression(
-        key="G",
-        chords=(_chord(chords[1], "ii"), _chord(chords[2], "V"), _chord(chords[3], "I")),
-    )
-    for name, seg in (("first", first_seg), ("second", second_seg)):
-        errors = [
-            v
-            for v in kitson2.check_progression(seg)
-            if v.severity == Severity.ERROR
-        ]
-        assert errors == [], (name, errors)
+    # §1: ending on F with every note in C establishes nothing...
     assert kitson2.check_key_establishment(
-        _chord(chords[2], "V"), _chord(chords[3], "I"), "C"
-    ) == []
-    for a, b in zip(chords, chords[1:]):
-        assert kitson2.check_false_relation(_chord(a), _chord(b)) == []
-
-    # transition: link held, chromatic step in one voice, arrival in D minor
-    t = scenes.TRANSITION
-    assert kitson2.check_transition_link(_chord(t[0]), _chord(t[1], "V7")) == []
-    assert kitson2.check_false_relation(_chord(t[0]), _chord(t[1], "V7")) == []
-    arrival = Progression(
-        key="d", chords=(_chord(t[1], "V7"), _chord(t[2], "i"))
+        _chord(scenes.I_C_AGAIN, "V"), _chord(scenes.IV_C, "I"), "C"
     )
-    errors = [
-        v for v in kitson2.check_progression(arrival) if v.severity == Severity.ERROR
-    ]
-    assert errors == []
+    # ...the B flat of V7 does
+    assert kitson2.check_key_establishment(
+        _chord(scenes.V7_F, "V7"), _chord(scenes.I_F, "I"), "C"
+    ) == []
+    # the pivot and the forced pivot: the new key is confirmed, no false relation
+    for chords, new_key in (
+        ((scenes.I_C, scenes.VI_C, scenes.V_G, scenes.I_G), "G"),
+        ((scenes.I_C2, scenes.II_C, scenes.V_D, scenes.I_D), "d"),
+        ((scenes.I_C, scenes.VI_C, scenes.V7_F, scenes.I_F), "F"),
+    ):
+        assert kitson2.check_key_establishment(
+            _chord(chords[2], "V"), _chord(chords[3], "I"), "C"
+        ) == [], new_key
+        for a, b in zip(chords, chords[1:]):
+            assert kitson2.check_false_relation(_chord(a, "I"), _chord(b, "I")) == []
+    # transition: a common note held, the C to C sharp kept in the soprano
+    old, new = _chord(scenes.I_HIGH, "I"), _chord(scenes.V7_D, "V7")
+    assert kitson2.check_transition_link(old, new) == []
+    assert kitson2.check_false_relation(old, new) == []
+    assert scenes.I_HIGH[3] == "C5" and scenes.V7_D[3] == "C#5"
+    # the wrong version really is a false relation
+    split = _chord(scenes.V7_D_SPLIT, "V7")
+    assert any(
+        v.rule_id == "KIT2-FALSE-REL" for v in kitson2.check_false_relation(old, split)
+    )
+    assert kitson2.check_transition_link(old, split) == []
 
 
 def test_module04_loads_and_builds_exercises(tmp_path):
     module = load_module(MODULE_04)
     assert module.book.pages == "34-45"
     assert [lesson.scene for lesson in module.lessons] == [
+        "TheForeignNote",
         "ThePivotChord",
+        "NearlyRelatedKeys",
+        "TheForcedPivot",
         "TheTransition",
+        "FalseRelation",
     ]
     out = build_module(MODULE_04, skip_videos=True, out_root=tmp_path)
     manifests = sorted((out / "exercises").rglob("exercise.yaml"))

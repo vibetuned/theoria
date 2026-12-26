@@ -10,6 +10,9 @@ registered when overlaid.
 
 from __future__ import annotations
 
+import re
+from dataclasses import dataclass
+
 import verovio
 from lxml import etree
 
@@ -109,17 +112,32 @@ def note_x_fractions(svg: str) -> dict[str, float]:
     root = etree.fromstring(svg.encode())
     inner = _inner_canvas(root)
     x0, _, width, _ = (float(v) for v in inner.get("viewBox").split())
+    def offset(el) -> float:
+        """Summed translate-x of the ancestors up to the canvas: Verovio
+        draws everything inside <g class="page-margin"
+        transform="translate(500, 500)">, and ignoring it put every note
+        ~6% of the width too far left (beat counts sat under the wrong
+        note)."""
+        total = 0.0
+        parent = el.getparent()
+        while parent is not None and parent is not inner:
+            match = translate.search(parent.get("transform") or "")
+            if match:
+                total += float(match.group(1))
+            parent = parent.getparent()
+        return total
+
     fractions = {}
     for el in root.iter(f"{{{SVG_NS}}}g"):
         if el.get("class") == "note" and el.get("id"):
             xs = []
             for use in el.iter(f"{{{SVG_NS}}}use"):
                 if use.get("x") is not None:  # older Verovio: x/y attributes
-                    xs.append(float(use.get("x")))
+                    xs.append(float(use.get("x")) + offset(use))
                     continue
                 match = translate.search(use.get("transform") or "")
                 if match:  # newer Verovio: translate(x, y) scale(...)
-                    xs.append(float(match.group(1)))
+                    xs.append(float(match.group(1)) + offset(use))
             if xs:
                 fractions[el.get("id")] = (min(xs) - x0) / width
     return fractions
@@ -157,3 +175,84 @@ def _filtered(svg: str, keep) -> str:
 
     prune(root)
     return etree.tostring(root).decode()
+
+
+# ---------------------------------------------------------------------------
+# Staff geometry of a (single-staff) snippet, read from Verovio's own SVG
+
+_XLINK_HREF = "{http://www.w3.org/1999/xlink}href"
+_NUMBER = re.compile(r"-?\d+(?:\.\d+)?")
+_HEAD_WIDTH_SS = {"E0A2": 1.688}  # whole notehead; black/half heads are 1.18
+
+
+@dataclass
+class SnippetGeometry:
+    """Where things are on a Verovio page, in its inner-canvas units
+    (SVG y grows DOWN). `lines`: the first staff's five line heights, top
+    first; `unit`: one staff space; `staff_x`: the staff's left/right
+    ends; `measures`: (left, right) per measure; `barlines`: (left, right)
+    per bar line; `heads`: note id -> notehead CENTRE (x, y)."""
+
+    view: list[float]
+    lines: list[float]
+    unit: float
+    staff_x: tuple[float, float]
+    measures: list[tuple[float, float]]
+    barlines: list[tuple[float, float]]
+    heads: dict[str, tuple[float, float]]
+
+    def staff_width_ss(self) -> float:
+        return (self.staff_x[1] - self.staff_x[0]) / self.unit
+
+
+def snippet_geometry(raw_svg: str) -> SnippetGeometry:
+    """Parse staff lines, measures, bar lines and notehead centres from
+    RAW Verovio SVG (before `preprocess`), page-margin translate included."""
+    root = etree.fromstring(raw_svg.encode())
+    inner = _inner_canvas(root)
+    view = [float(v) for v in inner.get("viewBox").split()]
+    lines, xs = set(), []
+    heads: dict[str, tuple[float, float]] = {}
+    measures: list[list[float]] = []
+    barlines: list[tuple[float, float]] = []
+
+    def walk(el, dx, dy):
+        transform = el.get("transform") or ""
+        if el.tag == f"{{{SVG_NS}}}g" and transform.startswith("translate"):
+            a, b = (float(v) for v in _NUMBER.findall(transform)[:2])
+            dx, dy = dx + a, dy + b
+        kind = el.get("class") or ""
+        if kind == "measure":
+            measures.append([])
+        elif kind == "staff":
+            for path in el.findall(f"{{{SVG_NS}}}path"):
+                x0, y0, x1, _ = (float(v) for v in _NUMBER.findall(path.get("d")))
+                lines.add(round(y0 + dy, 1))
+                xs.extend([x0 + dx, x1 + dx])
+                if measures:
+                    measures[-1].extend([x0 + dx, x1 + dx])
+        elif kind == "barLine":
+            bx = [float(_NUMBER.findall(p.get("d"))[0]) + dx for p in el.findall(f"{{{SVG_NS}}}path")]
+            if bx:
+                barlines.append((min(bx), max(bx)))
+        elif kind.split()[:1] == ["note"] and el.get("id"):
+            use = el.find(f".//{{{SVG_NS}}}g[@class='notehead']/{{{SVG_NS}}}use")
+            if use is not None and use.get("transform"):
+                x, y, scale = (float(v) for v in _NUMBER.findall(use.get("transform"))[:3])
+                width = _HEAD_WIDTH_SS.get(use.get(_XLINK_HREF, "")[1:5], 1.18)
+                # glyph origin = the head's left edge; 250 font units per staff space
+                heads[el.get("id")] = (x + dx + width * 90 * scale / 0.72, y + dy)
+        for child in el:
+            walk(child, dx, dy)
+
+    walk(inner, 0.0, 0.0)
+    staff_lines = sorted(lines)[:5]  # top line first (SVG y grows down)
+    return SnippetGeometry(
+        view=view,
+        lines=staff_lines,
+        unit=(staff_lines[-1] - staff_lines[0]) / 4,
+        staff_x=(min(xs), max(xs)),
+        measures=[(min(m), max(m)) for m in measures if m],
+        barlines=barlines,
+        heads=heads,
+    )

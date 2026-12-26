@@ -11,7 +11,7 @@ from theoria.exercises import GENERATORS
 from theoria.exercises.kitson import _six_four_voicings
 from theoria.paths import COURSES_DIR
 from theoria.rules import Severity
-from theoria.rules.kitson import check_progression, check_six_four
+from theoria.rules.kitson import check_six_four
 
 MODULE_10 = COURSES_DIR / "elementary-1" / "modules" / "10-six-four"
 
@@ -105,41 +105,48 @@ def test_six_four_ways_covers_all_three():
     assert again.answer_musicxml == exercise.answer_musicxml
 
 
-def test_scene_constants_pass_the_rules():
+# the module's scene chords are checked by tests/test_scene_examples.py
+# (scenes.py CHORD_EXAMPLES, with the ch. X classification); what the
+# lessons claim about them is checked here
+
+
+def test_scene_examples_show_what_the_lessons_say():
     spec = importlib.util.spec_from_file_location(
         "kitson10_scenes", MODULE_10 / "scenes.py"
     )
     scenes = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(scenes)
-
-    for name, sequence, key in (
-        ("cadential", scenes.CADENTIAL, "C"),
-        ("passing", scenes.PASSING, "C"),
-        ("auxiliary", scenes.AUXILIARY, "C"),
-    ):
-        progression = Progression(
-            key=key, chords=tuple(_chord(entry) for entry in sequence)
-        )
-        errors = [
-            v
-            for v in check_progression(progression)
-            if v.severity == Severity.ERROR
-        ]
-        assert errors == [], (name, errors)
+    examples = scenes.CHORD_EXAMPLES
 
     # the passing cell's voice exchange really is an exchange
-    basses = [entry[1][0] for entry in scenes.PASSING]
-    sopranos = [entry[1][3] for entry in scenes.PASSING]
-    assert [m21_pitch.Pitch(p).name for p in basses] == list(
-        reversed([m21_pitch.Pitch(p).name for p in sopranos])
-    )
+    passing = [voices for _, voices in examples["passing"]["chords"]]
+    basses = [m21_pitch.Pitch(v[0]).name for v in passing]
+    sopranos = [m21_pitch.Pitch(v[3]).name for v in passing]
+    assert basses == list(reversed(sopranos))
+
+    # the auxiliary six-four keeps its bass; the arpeggio walks its chord
+    assert len({v[0] for _, v in examples["auxiliary"]["chords"]}) == 1
+    arpeggio = [m21_pitch.Pitch(v[0]).name for _, v in examples["arpeggio"]["chords"]]
+    assert arpeggio[:3] == ["C", "E", "G"]
+
+    # every six-four shown has its bass doubled
+    for example in examples.values():
+        for label, voices in example["chords"]:
+            if label.endswith("6/4"):
+                bass = m21_pitch.Pitch(voices[0]).name
+                assert sum(m21_pitch.Pitch(p).name == bass for p in voices) == 2, label
 
 
 def test_module10_loads_and_builds_exercises(tmp_path):
     module = load_module(MODULE_10)
     assert [lesson.scene for lesson in module.lessons] == [
+        "TheSixFour",
         "TheCadentialSixFour",
-        "TheOtherSixFours",
+        "DecoratedCloses",
+        "ThePassingSixFour",
+        "TheAuxiliarySixFour",
+        "TheArpeggioSixFour",
+        "BeSparing",
     ]
     out = build_module(MODULE_10, skip_videos=True, out_root=tmp_path)
     manifests = sorted((out / "exercises").rglob("exercise.yaml"))

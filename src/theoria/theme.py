@@ -16,3 +16,9 @@ HIGHLIGHT = "#a8720a"  # amber: the tone/chord under discussion
 BLUE = "#2874a6"  # structural: brackets, degree arcs, second voice
 ORANGE = "#c05621"  # burnt orange: contrast voice, warnings
 RED = "#b3382c"  # brick red: errors, forbidden motion
+GREEN = "#2f7d4f"  # deep green: correct, resolved, "yes"
+KEY_WHITE = "#ffffff"  # piano white keys (a touch brighter than the paper)
+
+# Lesson text face (Pango name). Inter reads well at phone size; never use
+# it for music glyphs — those come from Bravura outlines (see CLAUDE.md).
+FONT = "Inter"

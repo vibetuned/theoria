@@ -4,7 +4,7 @@ anticipations, chromatic passing notes."""
 import importlib.util
 
 from conftest import sonorities
-from theoria.core import FourPartChord, Progression
+from theoria.core import FourPartChord
 from theoria.courses import build_module, load_module
 from theoria.exercises import GENERATORS
 from theoria.paths import COURSES_DIR
@@ -70,47 +70,52 @@ def test_generators_are_deterministic_and_labelled():
     assert len(sonorities(ant.worksheet_musicxml)) == 6  # plain pairs
 
 
-def test_scene_constants_pass_the_rules():
+def test_scene_decorations_follow_the_rules():
+    # the chords are checked by tests/test_scene_examples.py (CHORD_EXAMPLES);
+    # here: the soprano's notes between them, with the ch. III checkers
+    from theoria.core.pitches import semitones_between
+
     spec = importlib.util.spec_from_file_location(
         "kitson2_03_scenes", MODULE_03 / "scenes.py"
     )
     scenes = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(scenes)
+    deco = scenes.DECORATIONS
 
-    def _chord(entry):
-        label, (bass, tenor, alto, soprano) = entry
-        return FourPartChord(soprano, alto, tenor, bass, roman=label)
+    def _chord(voices, roman):
+        bass, tenor, alto, soprano = voices
+        return FourPartChord(soprano, alto, tenor, bass, roman=roman)
 
-    group_chord = _chord(scenes.GROUP_CHORD)
-    upper, lower = scenes.GROUP_LINE[1], scenes.GROUP_LINE[2]
-    assert not any(
-        v.severity == Severity.ERROR
+    group_chord = _chord(scenes.I_G, "I")
+    for name in ("above-below", "below-above"):
+        upper, lower = sorted(deco[name], key=lambda p: -semitones_between("C4", p))
+        assert not any(
+            v.severity == Severity.ERROR
+            for v in kitson2.check_changing_notes(group_chord, "soprano", upper, lower, "C")
+        ), name
+    # the "ugly" version really breaks the semitone rule
+    upper, lower = deco["coarse"]
+    assert any(
+        v.rule_id == "KIT-AUX-LOW"
         for v in kitson2.check_changing_notes(group_chord, "soprano", upper, lower, "C")
     )
-
-    for name, entries in (
-        ("anticipation", scenes.ANTICIPATION),
-        ("chromatic", scenes.CHROMATIC),
-    ):
-        progression = Progression(key="C", chords=tuple(_chord(e) for e in entries))
-        errors = [
-            v
-            for v in kitson2.check_progression(progression)
-            if v.severity == Severity.ERROR
-        ]
-        assert errors == [], (name, errors)
-
-    first, second = (_chord(e) for e in scenes.ANTICIPATION)
+    # across a third: the step beyond each harmony note (E D B C, C D F E)
+    assert [scenes.I_E[3], *deco["falling-third"], scenes.I_C[3]] == ["E5", "D5", "B4", "C5"]
+    assert [scenes.I_C[3], *deco["rising-third"], scenes.I_E[3]] == ["C5", "D5", "F5", "E5"]
+    # the anticipation is the coming note
+    first, second = _chord(scenes.V_ANT, "V"), _chord(scenes.I_ANT, "I")
     assert not any(
         v.severity == Severity.ERROR
-        for v in kitson2.check_anticipation(
-            first, second, "soprano", second.soprano, "C"
-        )
+        for v in kitson2.check_anticipation(first, second, "soprano", deco["anticipation"][0], "C")
     )
-    first, second = (_chord(e) for e in scenes.CHROMATIC)
-    assert kitson2.check_chromatic_passing(
-        first, second, "soprano", scenes.CHROMATIC_NOTE, "C"
-    ) == []
+    # the chromatic passing note: semitone in, semitone out, no shadow
+    first, second = _chord(scenes.I_G, "I"), _chord(scenes.IV_CHROM, "IV")
+    assert kitson2.check_chromatic_passing(first, second, "soprano", deco["chromatic"][0], "C") == []
+    # Ex. 35: the good run moves only in semitones, the poor one does not
+    good = [scenes.I_C[3], *deco["run-good"], scenes.I_E[3]]
+    poor = [scenes.I_C[3], *deco["run-poor"], scenes.I_E[3]]
+    assert {semitones_between(a, b) for a, b in zip(good, good[1:])} == {1}
+    assert 2 in {semitones_between(a, b) for a, b in zip(poor, poor[1:])}
 
 
 def test_module03_loads_and_builds_exercises(tmp_path):
@@ -118,8 +123,10 @@ def test_module03_loads_and_builds_exercises(tmp_path):
     assert module.book.pages == "24-33"
     assert [lesson.scene for lesson in module.lessons] == [
         "TheChangingNotes",
+        "TheLowerChangingNote",
+        "ChangingNotesAcrossAThird",
         "TheAnticipation",
-        "ChromaticColour",
+        "ChromaticPassingNotes",
     ]
     out = build_module(MODULE_03, skip_videos=True, out_root=tmp_path)
     manifests = sorted((out / "exercises").rglob("exercise.yaml"))

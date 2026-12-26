@@ -1,22 +1,15 @@
 """elementary-1 module 05 (Kitson ch. V): first inversions in major."""
 
-import importlib.util
-
 from conftest import sonorities
-from theoria.core import FourPartChord, Progression
+from theoria.core import FourPartChord
 from theoria.courses import build_module, load_module
 from theoria.exercises import GENERATORS
 from theoria.exercises.kitson import _sixth_voicings
 from theoria.paths import COURSES_DIR
 from theoria.rules import Severity
-from theoria.rules.kitson import check_chord, check_connection, check_progression
+from theoria.rules.kitson import check_connection
 
 MODULE_05 = COURSES_DIR / "elementary-1" / "modules" / "05-first-inversions"
-
-
-def _chord(entry):
-    label, (bass, tenor, alto, soprano) = entry
-    return FourPartChord(soprano, alto, tenor, bass, roman=label)
 
 
 def test_viib_to_v_is_banned_but_not_the_reverse():
@@ -101,37 +94,22 @@ def test_cadence_approach_6_catalogue():
     assert all(len(c.pitches) == 4 for c in answers)
 
 
-def test_scene_constants_pass_and_the_kill_pair_fails():
-    spec = importlib.util.spec_from_file_location(
-        "kitson05_scenes", MODULE_05 / "scenes.py"
-    )
-    scenes = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(scenes)
-
-    for sequence in (scenes.PASSING_WALK, scenes.SMOOTH_CLOSE):
-        progression = Progression(
-            key="C", chords=tuple(_chord(entry) for entry in sequence)
-        )
-        errors = [
-            v
-            for v in check_progression(progression)
-            if v.severity == Severity.ERROR
-        ]
-        assert errors == [], errors
-
-    kill = Progression(
-        key="C", chords=tuple(_chord(entry) for entry in scenes.KILL_PAIR)
-    )
-    assert any(
-        v.rule_id == "KIT-VIIB-V" for v in check_progression(kill)
-    )
+# the module's scene chords are checked by tests/test_scene_examples.py
+# (scenes.py CHORD_EXAMPLES), like every harmony module in the new lesson style
 
 
 def test_module05_loads_and_builds_exercises(tmp_path):
     module = load_module(MODULE_05)
     assert [lesson.scene for lesson in module.lessons] == [
-        "TheFirstInversions",
-        "TheSixthChordMoves",
+        "TheFirstInversion",
+        "FiguringTheSixth",
+        "RootOrFirstInversion",
+        "DoublingInTheSixth",
+        "ThePassingSixth",
+        "SameBassNewFigure",
+        "ConsecutiveSixths",
+        "NeverVii6ToV",
+        "NewCadenceApproaches",
     ]
     out = build_module(MODULE_05, skip_videos=True, out_root=tmp_path)
     manifests = sorted((out / "exercises").rglob("exercise.yaml"))

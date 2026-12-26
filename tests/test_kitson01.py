@@ -111,7 +111,13 @@ def test_module01_loads_and_builds_exercises(tmp_path):
     assert module.course_slug == "elementary-1"
     assert [lesson.scene for lesson in module.lessons] == [
         "TheScaleDegrees",
-        "IntervalQualities",
+        "MelodicAndHarmonic",
+        "IntervalsFromTheTonic",
+        "ConsonantAndDissonant",
+        "CompoundIntervals",
+        "FromTheSecondDegree",
+        "TheOddFourthAndFifth",
+        "DegreeEarTest",
     ]
     out = build_module(MODULE_01, skip_videos=True, out_root=tmp_path)
     assert out == tmp_path / "elementary-1" / "01-ear-training-intervals"

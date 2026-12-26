@@ -1,14 +1,11 @@
 """elementary-1 module 03 (Kitson ch. III): minor primaries, Picardy third."""
 
-import importlib.util
-
 from conftest import sonorities
-from theoria.core import FourPartChord, Progression
+from theoria.core import FourPartChord
 from theoria.courses import build_module, load_module
 from theoria.exercises import GENERATORS
 from theoria.paths import COURSES_DIR
-from theoria.rules import Severity
-from theoria.rules.kitson import check_connection, check_progression
+from theoria.rules.kitson import check_connection
 
 MODULE_03 = COURSES_DIR / "elementary-1" / "modules" / "03-primary-triads-minor"
 
@@ -55,34 +52,19 @@ def test_minor_realizations_are_rule_clean():
         assert answers, exercise_type
 
 
-def test_scene_constants_pass_the_rules():
-    spec = importlib.util.spec_from_file_location(
-        "kitson03_scenes", MODULE_03 / "scenes.py"
-    )
-    scenes = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(scenes)
-
-    def chord_of(entry):
-        label, (bass, tenor, alto, soprano) = entry
-        return FourPartChord(soprano, alto, tenor, bass, roman=label)
-
-    for close in (scenes.MINOR_CLOSE, scenes.PICARDY_CLOSE):
-        progression = Progression(
-            key="a", chords=(chord_of(scenes.DOMINANT), chord_of(close))
-        )
-        errors = [
-            v
-            for v in check_progression(progression)
-            if v.severity == Severity.ERROR
-        ]
-        assert errors == [], (close[0], errors)
+# the module's scene chords are checked by tests/test_scene_examples.py
+# (scenes.py CHORD_EXAMPLES), like every harmony module in the new lesson style
 
 
 def test_module03_loads_and_builds_exercises(tmp_path):
     module = load_module(MODULE_03)
     assert [lesson.scene for lesson in module.lessons] == [
-        "TheMinorPrimaries",
-        "ThePicardyThird",
+        "TheHarmonicMinor",
+        "MinorPrimaryTriads",
+        "NoAugmentedSecond",
+        "MinorCadences",
+        "TheTierceDePicardie",
+        "MinorOrMajorEnding",
     ]
     out = build_module(MODULE_03, skip_videos=True, out_root=tmp_path)
     manifests = sorted((out / "exercises").rglob("exercise.yaml"))

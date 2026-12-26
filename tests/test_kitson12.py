@@ -10,10 +10,16 @@ from theoria.courses import build_module, load_module
 from theoria.exercises import GENERATORS
 from theoria.exercises.kitson import _seventh_voicings
 from theoria.paths import COURSES_DIR
-from theoria.rules import Severity
-from theoria.rules.kitson import check_connection, check_progression
+from theoria.rules.kitson import check_chord, check_connection, check_progression
 
 MODULE_12 = COURSES_DIR / "elementary-1" / "modules" / "12-dominant-seventh"
+
+
+def _scenes():
+    spec = importlib.util.spec_from_file_location("kitson12_scenes", MODULE_12 / "scenes.py")
+    scenes = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(scenes)
+    return scenes
 
 
 def _chord(entry):
@@ -79,42 +85,47 @@ def test_dominant_seventh_generator_covers_all_positions():
     assert again.answer_musicxml == exercise.answer_musicxml
 
 
-def test_scene_constants_pass_the_rules():
-    spec = importlib.util.spec_from_file_location(
-        "kitson12_scenes", MODULE_12 / "scenes.py"
-    )
-    scenes = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(scenes)
+def test_lesson_examples_are_clean_and_show_their_point():
+    """tests/test_scene_examples.py fails any unintended ERROR; here the
+    good examples must be warning-free too (no doubled major third, e.g. an
+    I6 with its bass doubled), and the lessons' highlights must be real."""
+    scenes = _scenes()
+    for name, example in scenes.CHORD_EXAMPLES.items():
+        if example.get("expect"):
+            continue
+        chords = [_chord(entry) for entry in example["chords"]]
+        if example.get("connect", True) and len(chords) > 1:
+            found = check_progression(Progression(key=example["key"], chords=tuple(chords)))
+        else:
+            found = [v for c in chords for v in check_chord(c, example["key"])]
+        assert found == [], (name, [v.rule_id for v in found])
+    # the 4/3 licence really rises with the bass; the 4/2 really falls onto I6
+    v43, i6 = scenes.CHORD_EXAMPLES["four-three-rising"]["chords"]
+    assert (v43[1][3], i6[1][3]) == ("F4", "G4") and (v43[1][0], i6[1][0]) == ("D3", "E3")
+    v42, arrival = scenes.CHORD_EXAMPLES["four-two"]["chords"]
+    assert (v42[1][0], arrival[1][0], arrival[0]) == ("F3", "E3", "I6")
+    # the omitted-fifth lesson: complete V7 -> fifth-less I; fifth-less V7 -> complete I
+    def names(chord):
+        return {m21_pitch.Pitch(p).name for p in chord}
 
-    for name, pair in (
-        ("root", scenes.ROOT_RESOLUTION),
-        ("6/5", scenes.FIRST_INV),
-        ("4/3", scenes.SECOND_INV),
-        ("2", scenes.THIRD_INV),
-    ):
-        progression = Progression(
-            key="C", chords=tuple(_chord(entry) for entry in pair)
-        )
-        errors = [
-            v
-            for v in check_progression(progression)
-            if v.severity == Severity.ERROR
-        ]
-        assert errors == [], (name, errors)
-
-    # the 4/3 demo really shows the rising seventh
-    assert "F4" in scenes.SECOND_INV[0][1]
-    assert "G4" in scenes.SECOND_INV[1][1]
-    # and the 2 demo really shows the falling bass onto I6
-    assert scenes.THIRD_INV[0][1][0] == "F3"
-    assert scenes.THIRD_INV[1][1][0] == "E3"
+    complete, tripled = scenes.CHORD_EXAMPLES["seventh-falls"]["chords"]
+    assert names(complete[1]) == {"G", "B", "D", "F"} and names(tripled[1]) == {"C", "E"}
+    no_fifth, full = scenes.CHORD_EXAMPLES["fifth-omitted"]["chords"]
+    assert names(no_fifth[1]) == {"G", "B", "F"} and names(full[1]) == {"C", "E", "G"}
 
 
 def test_module12_loads_and_builds_exercises(tmp_path):
     module = load_module(MODULE_12)
     assert [lesson.scene for lesson in module.lessons] == [
         "TheDominantSeventh",
-        "TheThreeInversions",
+        "TheSeventhFalls",
+        "OmittingTheFifth",
+        "NoSeventhToOctave",
+        "OrnamentalResolution",
+        "ThreeInversions",
+        "TheSixFive",
+        "TheFourThree",
+        "TheFourTwo",
     ]
     out = build_module(MODULE_12, skip_videos=True, out_root=tmp_path)
     manifests = sorted((out / "exercises").rglob("exercise.yaml"))

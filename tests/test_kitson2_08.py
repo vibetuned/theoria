@@ -56,29 +56,61 @@ def test_thirteenth_cells_cover_the_three_ways():
     assert again.answer_musicxml == ex.answer_musicxml
 
 
-def test_scene_constants_pass_the_rules():
+def _scenes():
     spec = importlib.util.spec_from_file_location(
         "kitson2_08_scenes", MODULE_08 / "scenes.py"
     )
     scenes = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(scenes)
+    return scenes
+
+
+def test_scene_thirteenths_and_suspensions_follow_their_own_rules():
+    """The scene chords' arrangement and connections are checked by
+    tests/test_scene_examples.py; here every `thirteenth` example goes
+    through check_thirteenth and every `suspension` example through
+    check_suspension — the ids in `special_expect` must fire (the wrong
+    placements), nothing else may be an error."""
+    examples = _scenes().CHORD_EXAMPLES
 
     def _chord(entry):
         label, (bass, tenor, alto, soprano) = entry
         return FourPartChord(soprano, alto, tenor, bass, roman=label)
 
-    for name, entries in (("decorative", scenes.DECORATIVE), ("true", scenes.TRUE_13)):
-        thirteenth = _chord(entries[1])
-        exit_chord = _chord(entries[2])
-        assert kitson2.check_thirteenth(thirteenth, exit_chord, "C") == [], name
+    checked = 0
+    for name, example in examples.items():
+        chords = [_chord(e) for e in example["chords"]]
+        if "thirteenth" in example:
+            i = example["thirteenth"]
+            violations = kitson2.check_thirteenth(chords[i], chords[i + 1], example["key"])
+        elif "suspension" in example:
+            voice, pitch = example["suspension"]
+            violations = kitson2.check_suspension(chords[0], chords[1], voice, pitch, example["key"])
+        else:
+            continue
+        checked += 1
+        expect = set(example.get("special_expect", ()))
+        fired = {v.rule_id for v in violations}
+        errors = {v.rule_id for v in violations if v.severity == Severity.ERROR}
+        assert expect <= fired, (name, sorted(expect - fired))
+        assert errors <= expect, (name, sorted(errors - expect))
+    assert checked >= 8
+    # the lessons show all three exits and both placement faults
+    assert {"decorative-fall", "true-leap", "held-over"} <= set(examples)
+    assert examples["below-the-seventh"]["special_expect"] == {"KIT2-13-ABOVE"}
+    assert examples["no-seventh"]["special_expect"] == {"KIT2-13-SEVENTH"}
 
 
 def test_module08_loads_and_builds_exercises(tmp_path):
     module = load_module(MODULE_08)
     assert module.book.pages == "72-83"
     assert [lesson.scene for lesson in module.lessons] == [
+        "NoEleventhChord",
         "TheDominantThirteenth",
+        "PlacingTheThirteenth",
         "TheTrueThirteenth",
+        "TheThirteenthHolds",
+        "TheMinorThirteenth",
     ]
     out = build_module(MODULE_08, skip_videos=True, out_root=tmp_path)
     manifests = sorted((out / "exercises").rglob("exercise.yaml"))

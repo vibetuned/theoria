@@ -4,6 +4,7 @@ import importlib.util
 
 from conftest import sonorities
 from theoria.core import FourPartChord, Progression
+from theoria.core.pitches import semitones_between
 from theoria.courses import build_module, load_module
 from theoria.exercises import GENERATORS
 from theoria.exercises.kitson import _passing_tone
@@ -80,48 +81,61 @@ def test_passing_inner_voices_worksheet_gives_the_line_and_bass():
         assert len(arrival.pitches) == 2
 
 
-def test_scene_constants():
+def _scenes():
     spec = importlib.util.spec_from_file_location(
         "kitson08_scenes", MODULE_08 / "scenes.py"
     )
     scenes = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(scenes)
+    return scenes
 
-    for pair in (scenes.DEMO, scenes.TRAP, scenes.FIX):
-        progression = Progression(
-            key="C", chords=tuple(_chord(entry) for entry in pair)
-        )
-        errors = [
-            v
-            for v in check_progression(progression)
-            if v.severity == Severity.ERROR
-        ]
-        assert errors == [], (pair[0][0], errors)
 
-    # the demo passing note is legal; the trap's is the §7 fifths case
-    demo = [_chord(e) for e in scenes.DEMO]
-    assert not [
-        v
-        for v in check_passing_note(demo[0], demo[1], "soprano", scenes.DEMO_PASSING, "C")
-        if v.severity == Severity.ERROR
-    ]
-    trap = [_chord(e) for e in scenes.TRAP]
-    assert any(
-        v.rule_id == "KIT-PASS-5"
-        for v in check_passing_note(trap[0], trap[1], "soprano", scenes.TRAP_PASSING, "C")
-    )
-    fix = [_chord(e) for e in scenes.FIX]
-    assert not [
-        v
-        for v in check_passing_note(fix[0], fix[1], "soprano", scenes.TRAP_PASSING, "C")
-        if v.severity == Severity.ERROR
-    ]
+# the module's scene chords are checked by tests/test_scene_examples.py
+# (scenes.py CHORD_EXAMPLES); the passing notes the videos draw between
+# them are checked here
+
+
+def test_scene_passing_notes():
+    scenes = _scenes()
+    for name, example in scenes.PASSING_EXAMPLES.items():
+        progression = scenes.CHORD_EXAMPLES[example["chords"]]
+        first, second = (_chord(entry) for entry in progression["chords"])
+        voice, notes = example["voice"], example["notes"]
+        expect = set(example.get("expect", ()))
+        if len(notes) == 1:
+            violations = check_passing_note(first, second, voice, notes[0], progression["key"])
+            fired = {v.rule_id for v in violations}
+            errors = {v.rule_id for v in violations if v.severity == Severity.ERROR}
+            assert expect <= fired, (name, fired)
+            assert errors <= expect, (name, errors)
+            continue
+        # two passing notes in a row (ch. VIII §6): over I or IV, a fourth
+        # walked by step in one direction
+        assert progression["chords"][0][0] in ("I", "IV"), name
+        line = [first.pitches()[3], *notes, second.pitches()[3]]
+        moves = [semitones_between(a, b) for a, b in zip(line, line[1:])]
+        assert all(1 <= abs(m) <= 2 for m in moves), (name, line)
+        assert len({m > 0 for m in moves}) == 1, (name, line)
+        assert abs(sum(moves)) == 5, (name, line)  # a perfect fourth
+
+
+def test_scene_passing_notes_show_the_rules():
+    scenes = _scenes()
+    shown = {
+        rule
+        for example in scenes.PASSING_EXAMPLES.values()
+        for rule in example.get("expect", ())
+    }
+    assert shown == {"KIT-PASS-STEP", "KIT-PASS-5"}
 
 
 def test_module08_loads_and_builds_exercises(tmp_path):
     module = load_module(MODULE_08)
     assert [lesson.scene for lesson in module.lessons] == [
         "ThePassingNote",
+        "SameDirection",
+        "TheHarshFourth",
+        "TwoInARow",
         "ThePassingTrap",
     ]
     out = build_module(MODULE_08, skip_videos=True, out_root=tmp_path)

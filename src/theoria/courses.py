@@ -13,13 +13,16 @@ modules. Each module directory holds everything the module is made of:
 git — sources live in `courses/`, outputs in `build/`:
 
     build/harmony-1/03-connecting-chords/
-        exercises/<id>/{exercise.yaml,worksheet.musicxml,answer.musicxml}
+        exercises/<id>/{exercise.yaml,worksheet.musicxml,answer.musicxml,
+                        accepted.json (every legal answer, when not unique)}
         videos/<Scene>.mp4
 """
 
 from __future__ import annotations
 
+import json
 import os
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -27,6 +30,7 @@ import yaml
 from pydantic import BaseModel
 
 from theoria.exercises import GENERATORS
+from theoria.exercises.accept import accepted_answers
 from theoria.paths import REPO_ROOT
 
 BUILD_ROOT = REPO_ROOT / "build"
@@ -44,6 +48,9 @@ class ExerciseConfig(BaseModel):
     key: str = "C"
     items: int = 8
     seeds: list[int] = [1]
+    # generator-specific curriculum knobs (e.g. tonics: [C, G, F]) passed
+    # through as keyword arguments — lets a module grade its sheets
+    params: dict = {}
 
 
 class BookRef(BaseModel):
@@ -79,11 +86,30 @@ def build_module(
     module = load_module(module_dir)
     out = module.output_dir(out_root)
 
+    # exercises are fully regenerated: drop the old tree so artifacts of
+    # configs that no longer exist don't linger (they used to ship stale)
+    shutil.rmtree(out / "exercises", ignore_errors=True)
+    ids: dict[str, str] = {}
     for config in module.exercises:
         generator = GENERATORS[config.type]
         for seed in config.seeds:
-            exercise = generator(key=config.key, items=config.items, seed=seed)
-            exercise.save(out)
+            exercise = generator(
+                key=config.key, items=config.items, seed=seed, **config.params
+            )
+            if exercise.id in ids:
+                raise ValueError(
+                    f"{module.slug}: two configs both produce exercise id "
+                    f"{exercise.id!r} — the second would overwrite the first"
+                )
+            ids[exercise.id] = config.type
+            directory = exercise.save(out)
+            # every legal answer, not just the model (the app checks
+            # against accepted.json when present — theoria.exercises.accept)
+            accepted = accepted_answers(exercise)
+            if accepted is not None:
+                (directory / "accepted.json").write_text(
+                    json.dumps(accepted, separators=(",", ":")) + "\n"
+                )
 
     if not skip_videos and module.lessons:
         scenes_file = Path(module_dir).resolve() / "scenes.py"
@@ -104,4 +130,10 @@ def build_module(
                 cwd=REPO_ROOT,
                 check=True,
             )
+        # videos of scenes the module no longer has (renamed or split
+        # lessons) and partial *_temp renders must not ship
+        scenes = {lesson.scene for lesson in module.lessons}
+        for video in (out / "videos").iterdir():
+            if video.is_file() and (video.suffix != ".mp4" or video.stem not in scenes):
+                video.unlink()
     return out

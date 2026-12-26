@@ -157,36 +157,27 @@ def _load_scenes():
     return scenes
 
 
-def test_scene_constants_pass_the_rules():
-    from theoria.core import Progression
-    from theoria.rules import Severity
+# the scene chords themselves are checked by tests/test_scene_examples.py
+# (scenes.py CHORD_EXAMPLES); here: the captions' claims about them
 
+
+def test_scene_chords_do_what_the_captions_say():
     scenes = _load_scenes()
-
-    def _chord(entry):
-        label, (bass, tenor, alto, soprano) = entry
-        return FourPartChord(soprano, alto, tenor, bass, roman=label)
-
-    for name, entries, sequence in (
-        ("preparation", scenes.PREPARATION, False),
-        ("chain", scenes.CHAIN, True),
-        ("through-64", scenes.THROUGH_64, False),
-    ):
-        progression = Progression(
-            key="C", chords=tuple(_chord(e) for e in entries)
-        )
-        errors = [
-            v
-            for v in kitson2.check_progression(progression, sequence=sequence)
-            if v.severity == Severity.ERROR
-        ]
-        assert errors == [], (name, errors)
-
     # the chain really holds each third over to become the next seventh
     for j, pitch in enumerate(("E4", "A3", "D4", "G3", "C4", "F3")):
         assert pitch in scenes.CHAIN[j][1] and pitch in scenes.CHAIN[j + 1][1]
-    # and the six-four demo really holds the seventh as the fourth
-    assert "C4" in scenes.THROUGH_64[1][1] and "C4" in scenes.THROUGH_64[2][1]
+    # preparation: the tenor's C is held from IV into ii7; the wrong
+    # example has C, but in another part
+    assert scenes.IV_PREP[1] == scenes.II7[1] == "C4"
+    assert scenes.VI_ELSEWHERE[1] != "C4" and scenes.VI_ELSEWHERE[3] == "C5"
+    # resolution: tenor C falls to B; the wrong example rises
+    assert scenes.V_RESOLVED[1] == "B3" and scenes.V_RISEN[1] == "D4"
+    # the six-four demo holds the seventh as the fourth, then falls at V
+    assert scenes.II7[1] == scenes.I64[1] == "C4" and scenes.V_AFTER[1] == "B3"
+    # third inversion: the bass carries the seventh down to V6
+    assert scenes.II42[0] == "C3" and scenes.V6[0] == "B2"
+    # cadences: the soprano's seventh C falls to the leading note
+    assert scenes.II7_CAD[3] == "C5" and scenes.V_CAD[3] == "B4"
 
 
 def test_module01_loads_and_builds_exercises(tmp_path):
@@ -195,8 +186,13 @@ def test_module01_loads_and_builds_exercises(tmp_path):
     assert module.book.pages == "7-16"
     assert [lesson.scene for lesson in module.lessons] == [
         "TheDiatonicSevenths",
+        "PreparingTheSeventh",
+        "ResolvingTheSeventh",
+        "InvertedSevenths",
         "TheChainOfSevenths",
-        "SeventhAtTheCadences",
+        "SupertonicSeventhCadences",
+        "ThroughTheSixFour",
+        "SeventhsInMinor",
     ]
     out = build_module(MODULE_01, skip_videos=True, out_root=tmp_path)
     manifests = sorted((out / "exercises").rglob("exercise.yaml"))

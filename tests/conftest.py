@@ -1,4 +1,16 @@
+import sys
+
 import pytest
+
+# manimlib parses sys.argv when first imported; under pytest that's pytest's
+# own options (-k, -x, -rA …) and the import dies with SystemExit — the cause
+# of "flaky" failures in tests that load scenes.py files. Import it once here
+# with a clean argv.
+_argv, sys.argv = sys.argv, sys.argv[:1]
+try:
+    import manimlib  # noqa: F401
+finally:
+    sys.argv = _argv
 from music21 import converter
 
 from theoria.core import FourPartChord, Progression

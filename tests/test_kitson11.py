@@ -3,13 +3,14 @@
 import importlib.util
 
 from conftest import sonorities
-from theoria.core import FourPartChord, Progression
+from theoria.core import FourPartChord
 from theoria.core.examples import example_events, load_example
+from theoria.core.pitches import semitones_between
 from theoria.courses import build_module, load_module
 from theoria.exercises import GENERATORS
 from theoria.paths import COURSES_DIR
 from theoria.rules import Severity
-from theoria.rules.kitson import check_accented_passing, check_progression
+from theoria.rules.kitson import check_accented_passing, check_passing_note
 
 MODULE_11 = COURSES_DIR / "elementary-1" / "modules" / "11-accented-passing-notes"
 
@@ -70,35 +71,81 @@ def test_minor_accented_passing_uses_curious_tones():
     assert sonorities(exercise.answer_musicxml)
 
 
-def test_appendix_examples_engrave_and_play():
-    for name in ("appendix-melody.musicxml", "appendix-gsharp.musicxml"):
-        xml = load_example(MODULE_11 / "examples" / name)
-        events = example_events(xml)
-        assert events, name
-    # the corrected example really contains the raised seventh
-    xml = load_example(MODULE_11 / "examples" / "appendix-gsharp.musicxml")
-    pitch_names = {p for _, pitches, _ in example_events(xml) for p in pitches}
-    assert any(p.startswith("G#") for p in pitch_names)
-
-
-def test_scene_constants():
+def _scenes():
     spec = importlib.util.spec_from_file_location(
         "kitson11_scenes", MODULE_11 / "scenes.py"
     )
     scenes = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(scenes)
+    return scenes
 
-    progression = Progression(
-        key="C", chords=tuple(_chord(entry) for entry in scenes.DEMO)
-    )
-    errors = [
-        v for v in check_progression(progression) if v.severity == Severity.ERROR
-    ]
-    assert errors == [], errors
-    arrival = _chord(scenes.DEMO[1])
+
+def test_appendix_examples_engrave_and_play():
+    for name in (
+        "appendix-melody.musicxml",
+        "appendix-gsharp.musicxml",
+        "appendix-if-harmony.musicxml",
+        "appendix-modulating.musicxml",
+    ):
+        xml = load_example(MODULE_11 / "examples" / name)
+        events = example_events(xml)
+        assert events, name
+    # the book's answer: the quick G is natural (an accented passing note
+    # over iv), the closing V carries the true leading note
+    xml = load_example(MODULE_11 / "examples" / "appendix-gsharp.musicxml")
+    sounding = [set(pitches) for _, pitches, _ in example_events(xml)]
+    assert "G4" in sounding[1] and {"D3", "A3", "D4"} <= sounding[1]
+    assert "G#3" in sounding[-1]
+    # were G a harmony note it would be the leading note, G sharp, over V
+    xml = load_example(MODULE_11 / "examples" / "appendix-if-harmony.musicxml")
+    assert "G#4" in example_events(xml)[1][1]
+
+
+def test_scene_figure_events_match_the_book_figures():
+    """The lessons sound the figures with held notes held (example_events
+    re-strikes them at every onset); what sounds at each onset must still
+    be exactly the figure's sonority."""
+    scenes = _scenes()
+    for file, events in scenes.FIGURES.values():
+        expected = example_events(load_example(MODULE_11 / "examples" / file), seconds_per_quarter=1.0)
+        for start, pitches, _ in expected:
+            sounding = {
+                p
+                for t, ps, d in events
+                for p in ps
+                if t <= start < t + d
+            }
+            assert sounding == set(pitches), (file, start, sounding, pitches)
+
+
+# the module's scene chords are checked by tests/test_scene_examples.py
+# (scenes.py CHORD_EXAMPLES); the accented passing notes drawn on them are
+# checked here
+
+
+def test_scene_accented_passing_notes():
+    scenes = _scenes()
+    shown = set()
+    for name, example in scenes.ACCENTED_EXAMPLES.items():
+        progression = scenes.CHORD_EXAMPLES[example["chords"]]
+        first, second = (_chord(entry) for entry in progression["chords"])
+        violations = check_accented_passing(second, "soprano", example["note"], progression["key"])
+        fired = {v.rule_id for v in violations}
+        errors = {v.rule_id for v in violations if v.severity == Severity.ERROR}
+        expect = set(example.get("expect", ()))
+        assert expect <= fired, (name, fired)
+        assert errors <= expect, (name, errors)
+        shown |= expect
+        # it fills the soprano's falling third (ch. XI: best descending)
+        line = [first.soprano, example["note"], second.soprano]
+        assert [semitones_between(a, b) < 0 for a, b in zip(line, line[1:])] == [True, True], name
+    assert shown == {"KIT-APN-STRIKE", "KIT-APN-43"}
+    # the same B first passes unaccented (module 08's rules hold)
+    pair, note = scenes.UNACCENTED
+    first, second = (_chord(e) for e in scenes.CHORD_EXAMPLES[pair]["chords"])
     assert not [
         v
-        for v in check_accented_passing(arrival, "soprano", scenes.ACCENTED, "C")
+        for v in check_passing_note(first, second, "soprano", note, "C")
         if v.severity == Severity.ERROR
     ]
 
@@ -107,7 +154,9 @@ def test_module11_loads_and_builds_exercises(tmp_path):
     module = load_module(MODULE_11)
     assert [lesson.scene for lesson in module.lessons] == [
         "TheAccentedPassing",
+        "StrikeRules",
         "TheAppendixCase",
+        "OrModulate",
     ]
     out = build_module(MODULE_11, skip_videos=True, out_root=tmp_path)
     manifests = sorted((out / "exercises").rglob("exercise.yaml"))

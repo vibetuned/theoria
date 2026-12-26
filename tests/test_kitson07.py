@@ -1,17 +1,14 @@
 """elementary-1 module 07 (Kitson ch. VII): the melodic minor scale."""
 
-import importlib.util
-
 from music21 import pitch as m21_pitch
 
 from conftest import sonorities
-from theoria.core import FourPartChord, Progression
+from theoria.core import FourPartChord
 from theoria.courses import build_module, load_module
 from theoria.exercises import GENERATORS
 from theoria.exercises.kitson import _melodic_chords, _melodic_options
 from theoria.paths import COURSES_DIR
-from theoria.rules import Severity
-from theoria.rules.kitson import check_connection, check_progression
+from theoria.rules.kitson import check_connection
 
 MODULE_07 = COURSES_DIR / "elementary-1" / "modules" / "07-melodic-minor"
 
@@ -86,32 +83,18 @@ def test_melodic_minor_line_transposes():
     assert sopranos[:4] == ["B4", "C#5", "D#5", "E5"]
 
 
-def test_scene_constants_pass_the_rules():
-    spec = importlib.util.spec_from_file_location(
-        "kitson07_scenes", MODULE_07 / "scenes.py"
-    )
-    scenes = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(scenes)
-
-    chords = tuple(
-        FourPartChord(p[3], p[2], p[1], p[0], roman=label)
-        for label, p in scenes.DESCENT
-    )
-    progression = Progression(key="a", chords=chords)
-    errors = [
-        v for v in check_progression(progression) if v.severity == Severity.ERROR
-    ]
-    assert errors == [], errors
-    # the lesson's point is in the constants: b7 then #7, a chord apart
-    assert "G4" in scenes.DESCENT[1][1]
-    assert "G#3" in scenes.DESCENT[3][1]
+# the module's scene chords are checked by tests/test_scene_examples.py
+# (scenes.py CHORD_EXAMPLES), like every harmony module in the new lesson style
 
 
 def test_module07_loads_and_builds_exercises(tmp_path):
     module = load_module(MODULE_07)
     assert [lesson.scene for lesson in module.lessons] == [
         "TheMelodicMinor",
-        "HarmonizingTheDescent",
+        "TheFourFigures",
+        "TheRaisedSixth",
+        "TheFlatSeventh",
+        "NeverSideBySide",
     ]
     out = build_module(MODULE_07, skip_videos=True, out_root=tmp_path)
     manifests = sorted((out / "exercises").rglob("exercise.yaml"))

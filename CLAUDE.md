@@ -74,7 +74,11 @@ Harmonielehre, 3rd ed. 1922 — public domain German source).
   `conftest.sonorities`. Every example and
   exercise carries source records (work, edition, pages). Answer keys are the
   reference MusicXML for the external piano practice app — theoria has no
-  grading interface by design.
+  grading interface by design. Where the answer isn't unique (four-part
+  writing), `build_module` also writes `accepted.json`
+  (`theoria.exercises.accept`): every voicing per chord position that the
+  course's own checker accepts ("no new ERROR vs the model"), plus allowed
+  transitions between neighbouring chords; Midi Stroke accepts any of them.
 - **Scene divider comments** (required by the review plugin): every logical beat in
   a scene's `construct()` starts with `# {[N]} Checkpoint: <description>`, numbered
   sequentially from 1 within the scene. Never use ad-hoc divider comments.
@@ -86,6 +90,41 @@ Harmonielehre, 3rd ed. 1922 — public domain German source).
 - **Early-chapter noteheads**: prefer SMuFL note-name noteheads (U+E150–E1AF,
   letter inside the head — `NamedNotehead` in `theoria.notation.glyphs`) when a
   lesson first introduces pitches; switch to plain noteheads once reading is assumed.
+- **Lesson videos — house style** (`theoria.notation.lesson`, first used by
+  rudiments-1): scenes subclass `LessonScene`; one idea per video (~25–60 s);
+  ALL on-screen words come from the lesson's content file, section
+  `## On screen (video: <Scene>)` with `- key: text` lines (`self.t(key)`,
+  `self.caption(key)`, `self.remember()`), never from scenes.py — that is
+  what makes `THEORIA_LANG=de` renders possible. Captions ≥ 36 pt in the
+  caption band, held for their reading time; every caption points at
+  something drawn or heard; each video ends on a "remember" card. Music is
+  big (`NoteRow` staff space ≥ 0.36, `engraved()` sizes snippets by width);
+  short rhythm examples are tinyNotation `snippet()`s engraved by Verovio.
+  The kit is the package `theoria.notation.lesson` (its `__init__`
+  docstring lists every helper). Final renders: `--quality high` (1080p) —
+  4K is wasted on these lessons.
+- **Four-part harmony lessons** use `theoria.notation.chords.ChordStaff`
+  (grand staff, S/A treble + T/B bass, both key signatures, numerals,
+  voice-leading lines, motion arrows, interval brackets, `note_between` /
+  `tie` for decorations, `play_chords` / `play_voice`) with
+  `self.title(tag=True)` — the system fits itself between the title tag and
+  a two-line caption. Every four-part chord a video shows is declared in
+  the module-level `CHORD_EXAMPLES` dict of scenes.py and checked by
+  `tests/test_scene_examples.py` against the course's own rules
+  (deliberately bad examples list the rule ids they must trigger).
+  Exemplar: `courses/elementary-1/modules/02-primary-triads/`.
+- **Exercises must be answerable in the practice app**: Midi Stroke checks
+  played pitches per slot (exact MIDI sets) and has no text entry.
+  `theoria.exercises.slots.count_slots` mirrors its slot model and
+  `tests/test_app_contract.py` fails any configured exercise with zero
+  slots ("name the interval" tasks belong in videos, not worksheets).
+  module.yaml exercise configs may carry `params:` (generator keyword
+  args, e.g. `tonics: [C, G, F]`) to grade sheets; `build_module` wipes a
+  module's old exercises/stale videos and errors on duplicate exercise ids.
+- **Book MusicXML through music21**: always parse via
+  `theoria.core.examples.parse_example` / `example_pitches` — music21 maps
+  `<accidental>natural-sharp</accidental>` to alter 0 and silently drops
+  the sharp (wrong answer keys and lesson audio otherwise).
 - **Languages**: English is the authored source (i18n content dirs). Pedro
   proofreads de/fr/es/en; any other target language is machine-translated. German
   matters for verifying Schoenberg quotations against the 1922 original.

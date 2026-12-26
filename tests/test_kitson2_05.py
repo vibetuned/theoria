@@ -3,7 +3,7 @@ sixteen-bar period and the examination problem types."""
 
 import importlib.util
 
-from theoria.core import FourPartChord, Progression
+from theoria.core import FourPartChord
 from theoria.courses import build_module, load_module
 from theoria.exercises import GENERATORS
 from theoria.paths import COURSES_DIR
@@ -66,69 +66,104 @@ def test_exam_problem_generators():
     assert all(len(chord.pitches) == 1 for chord in answers[:6])  # the ground alone
 
 
-def test_scene_constants_pass_the_rules():
-    spec = importlib.util.spec_from_file_location(
-        "kitson2_09_scenes", MODULE_09 / "scenes.py"
-    )
+def _scenes(module_dir, name):
+    spec = importlib.util.spec_from_file_location(name, module_dir / "scenes.py")
     scenes = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(scenes)
+    return scenes
 
-    def _chord(entry):
-        label, (bass, tenor, alto, soprano) = entry
-        return FourPartChord(soprano, alto, tenor, bass, roman=label)
 
-    progression = Progression(
-        key="C", chords=tuple(_chord(e) for e in scenes.GROUND)
-    )
-    errors = [
-        v for v in kitson2.check_progression(progression) if v.severity == Severity.ERROR
-    ]
-    assert errors == []
+def _chord(label, voices):
+    bass, tenor, alto, soprano = voices
+    return FourPartChord(soprano, alto, tenor, bass, roman=label)
 
-    spec = importlib.util.spec_from_file_location(
-        "kitson2_05_scenes", MODULE_05 / "scenes.py"
-    )
-    scenes5 = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(scenes5)
-    for name, station_key, cadence in scenes5.STATIONS:
-        progression = Progression(
-            key=station_key, chords=tuple(_chord(e) for e in cadence)
+
+# the scenes' chords are checked by tests/test_scene_examples.py
+# (CHORD_EXAMPLES); these tests cover what that generic check cannot
+
+
+def test_module05_scenes_show_what_they_claim():
+    scenes = _scenes(MODULE_05, "kitson2_05_scenes")
+    # ProvingTheNewKey: without a foreign note nothing has modulated; with
+    # the F sharp, G's own V-I establishes G (ch. IV §1)
+    assert [
+        v.rule_id
+        for v in kitson2.check_key_establishment(
+            _chord("V", scenes.M_II), _chord("I", scenes.M_GI), "C"
         )
-        errors = [
-            v
-            for v in kitson2.check_progression(progression)
-            if v.severity == Severity.ERROR
-        ]
-        assert errors == [], (name, errors)
+    ] == ["KIT2-MOD-FOREIGN"]
+    assert kitson2.check_key_establishment(
+        _chord("V", scenes.M_GV), _chord("I", scenes.M_GI), "C"
+    ) == []
+    # TheHalfCloseInPassing: V-VI brings F natural against G's F sharp in
+    # another part; V-i (= ii of G) does not
+    assert any(
+        v.rule_id == "KIT2-FALSE-REL"
+        for v in kitson2.check_false_relation(
+            _chord("VI", scenes.H_VI), _chord("V", scenes.H_GV)
+        )
+    )
+    assert kitson2.check_false_relation(
+        _chord("i", scenes.H_I), _chord("V", scenes.H_GV)
+    ) == []
+    # ChromaticIsNotTravel: C sharp kept in C is a lawful chromatic passing note
+    assert kitson2.check_chromatic_passing(
+        _chord("I", scenes.O_I), _chord("V", scenes.O_V), "soprano", "C#5", "C"
+    ) == []
 
-    # the confirmation and caution cells of the two newer lessons
-    for name, key, entries in (
-        ("full-close", "C", scenes5.FULL_CLOSE),
-        ("half-close-home", "C", scenes5.HALF_CLOSE_HOME),
-        ("false-close", "C", scenes5.FALSE_CLOSE),
-        ("heavy-arrival", "G", scenes5.HEAVY_ARRIVAL),
-        ("light-arrival", "G", scenes5.LIGHT_ARRIVAL),
-    ):
-        progression = Progression(key=key, chords=tuple(_chord(e) for e in entries))
+
+def test_module09_scene_figures_follow_the_rules():
+    from theoria.rules import kitson as part1
+
+    examples = _scenes(MODULE_09, "kitson2_09_scenes").CHORD_EXAMPLES
+    suspensions = [e for e in examples.values() if "suspension" in e]
+    assert len(suspensions) == 4  # tied bass, tied melody, the ground's 9-8 and 4-3
+    for example in suspensions:
+        prep, res = (_chord(label, voices) for label, voices in example["chords"])
+        voice, pitch = example["suspension"]
         errors = [
             v
-            for v in kitson2.check_progression(progression)
+            for v in kitson2.check_suspension(prep, res, voice, pitch, example["key"])
             if v.severity == Severity.ERROR
         ]
-        assert errors == [], (name, errors)
-    # the false close really turns aside to vi
-    assert scenes5.FALSE_CLOSE[1][0] == "vi"
-    # the light arrival really lands on the first inversion
-    assert scenes5.LIGHT_ARRIVAL[1][0] == "I6"
+        assert errors == [], (voice, pitch, errors)
+    # the ground's last statement: passing notes and an auxiliary (Part I)
+    decorated = examples["ground-decorated"]
+    chords = [_chord(label, voices) for label, voices in decorated["chords"]]
+    for i, voice, pitch in decorated["passing"]:
+        violations = part1.check_passing_note(chords[i], chords[i + 1], voice, pitch, "C")
+        assert not any(v.severity == Severity.ERROR for v in violations), (i, voice, pitch)
+    for i, voice, pitch in decorated["auxiliary"]:
+        violations = part1.check_auxiliary(chords[i], voice, pitch, "C")
+        assert not any(v.severity == Severity.ERROR for v in violations), (i, voice, pitch)
+        index = ("bass", "tenor", "alto", "soprano").index(voice)
+        assert chords[i].pitches()[index] == chords[i + 1].pitches()[index]  # it returns
 
 
 def test_modules_load_and_build_exercises(tmp_path):
     module = load_module(MODULE_05)
     assert module.book.pages == "46-52"
+    assert [lesson.scene for lesson in module.lessons] == [
+        "ThePeriodPlan",
+        "TheFlatSideWaits",
+        "ProvingTheNewKey",
+        "TheHalfCloseInPassing",
+        "NoFalseCloseBeforeHome",
+        "LightArrivals",
+        "ThePassingNoteWaits",
+        "ChromaticIsNotTravel",
+    ]
     out = build_module(MODULE_05, skip_videos=True, out_root=tmp_path)
     assert len(sorted((out / "exercises").rglob("exercise.yaml"))) == 4
 
     module = load_module(MODULE_09)
     assert module.book.pages == "84-106"
+    assert [lesson.scene for lesson in module.lessons] == [
+        "TheFiguredBassSoprano",
+        "TheTiedNote",
+        "TheGivenAlto",
+        "TheGroundBass",
+        "OneTestManyDisguises",
+    ]
     out = build_module(MODULE_09, skip_videos=True, out_root=tmp_path)
     assert len(sorted((out / "exercises").rglob("exercise.yaml"))) == 7

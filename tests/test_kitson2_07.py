@@ -4,7 +4,7 @@ import importlib.util
 
 from music21 import pitch as m21_pitch
 
-from theoria.core import FourPartChord
+from theoria.core import FourPartChord, Progression
 from theoria.courses import build_module, load_module
 from theoria.exercises import GENERATORS
 from theoria.exercises.kitson2 import _dominant_ninth_voicings
@@ -64,35 +64,78 @@ def test_enharmonic_targets_fall_by_minor_thirds():
     assert ex.params["targets"] == ["F", "d", "b"]  # the book's own drill
 
 
-def test_scene_constants_pass_the_rules():
+def _scenes():
     spec = importlib.util.spec_from_file_location(
         "kitson2_07_scenes", MODULE_07 / "scenes.py"
     )
     scenes = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(scenes)
+    return scenes
 
-    def _chord(entry):
-        label, (bass, tenor, alto, soprano) = entry
-        return FourPartChord(soprano, alto, tenor, bass, roman=label)
 
-    ninth = _chord(scenes.TRUE_NINTH[1])
-    resolution = _chord(scenes.TRUE_NINTH[2])
-    assert kitson2.check_ninth(ninth, resolution, "C") == []
+def _chord(entry):
+    label, (bass, tenor, alto, soprano) = entry
+    return FourPartChord(soprano, alto, tenor, bass, roman=label)
 
-    # the two spellings are the same sound
-    pcs_c = {m21_pitch.Pitch(p).pitchClass for p in scenes.DIM7_IN_C[0][1]}
-    pcs_a = {m21_pitch.Pitch(p).pitchClass for p in scenes.DIM7_IN_A[0][1]}
-    assert pcs_c == pcs_a
-    from theoria.core import Progression
 
-    for key, entries in (("C", scenes.DIM7_IN_C), ("a", scenes.DIM7_IN_A)):
-        progression = Progression(key=key, chords=tuple(_chord(e) for e in entries))
+def test_scene_ninths_and_ornaments_pass_their_own_rules():
+    """The ninth's own rules (check_ninth) and the ninth held over a
+    standing dominant (check_suspension) for every lesson example that
+    names them; `special_expect` lists what a deliberate example shows.
+    The plain chords are checked by tests/test_scene_examples.py."""
+    examples = _scenes().CHORD_EXAMPLES
+    special = 0
+    for name, example in examples.items():
+        chords = [_chord(entry) for entry in example["chords"]]
+        if "ninth" in example:
+            i = example["ninth"]
+            violations = kitson2.check_ninth(chords[i], chords[i + 1], example["key"])
+        elif "suspension" in example:
+            voice, pitch = example["suspension"]
+            violations = kitson2.check_suspension(
+                chords[0], chords[1], voice, pitch, example["key"]
+            )
+        else:
+            continue
+        special += 1
+        expect = set(example.get("special_expect", ()))
+        fired = {v.rule_id for v in violations}
+        errors = {v.rule_id for v in violations if v.severity == Severity.ERROR}
+        assert expect <= fired, (name, sorted(expect - fired))
+        assert errors <= expect, (name, sorted(errors - expect))
+    assert special >= 10
+    # the wrong placements and resolutions really are the ones shown
+    assert examples["ninth-below-third"]["special_expect"] == {"KIT2-9-ABOVE"}
+    assert examples["ninth-held"]["special_expect"] == {"KIT2-9-RES"}
+
+
+def test_scene_free_sevenths_connect_cleanly():
+    """The borrowed diminished seventh in C enters free (ch. II §3): the
+    course checker waives its preparation only with free_sevenths, so
+    those entries are connected here."""
+    for name, example in _scenes().CHORD_EXAMPLES.items():
+        if not example.get("free_sevenths"):
+            continue
+        progression = Progression(
+            key=example["key"], chords=tuple(_chord(e) for e in example["chords"])
+        )
         errors = [
             v
             for v in kitson2.check_progression(progression, free_sevenths=True)
             if v.severity == Severity.ERROR
         ]
-        assert errors == [], (key, errors)
+        assert errors == [], (name, errors)
+
+
+def test_scene_enharmonic_spellings_are_one_sound():
+    scenes = _scenes()
+    pcs_c = [m21_pitch.Pitch(p).pitchClass for p in scenes.DIM7_C]
+    pcs_a = [m21_pitch.Pitch(p).pitchClass for p in scenes.DIM7_A]
+    assert pcs_c == pcs_a  # the same keys on the piano, voice by voice
+    assert scenes.DIM7_C != scenes.DIM7_A  # ...spelled differently
+    # the diminished seventh is the dominant minor ninth without its root
+    ninth = {m21_pitch.Pitch(p).pitchClass for p in scenes.V9_MINOR} | {2}  # + the omitted fifth D
+    assert {m21_pitch.Pitch(p).pitchClass for p in scenes.DIM7_C} == ninth - {7}
 
 
 def test_module07_loads_and_builds_exercises(tmp_path):
@@ -100,6 +143,12 @@ def test_module07_loads_and_builds_exercises(tmp_path):
     assert module.book.pages == "65-71"
     assert [lesson.scene for lesson in module.lessons] == [
         "TheDominantNinth",
+        "NinthAboveTheThird",
+        "TheTrueNinth",
+        "TheEmbellishedDominant",
+        "TheMinorNinth",
+        "IntoTheSixthDegreeSeventh",
+        "TheDiminishedSeventh",
         "TheEnharmonicDoor",
     ]
     out = build_module(MODULE_07, skip_videos=True, out_root=tmp_path)

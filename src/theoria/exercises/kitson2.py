@@ -176,10 +176,12 @@ def _raised_sixth_tones(key: str) -> tuple[str, str, str, str]:
 def _minor_added_sixth_voicings(key: str) -> list[FourPartChord]:
     """The minor added sixth (ch. II §1, transcribed figure): the raised-
     sixth chord in first inversion — tonic in the bass, the sharpened sixth
-    degree added above (A bass under F#-C-E in A minor). Labelled VI6/5 so
-    the added-sixth licence applies."""
+    degree added above (A bass under F#-C-E in A minor). It IS the
+    half-diminished seventh on the raised sixth, first inversion: labelled
+    viø6/5 (it parses to (6, "6/5"), so the added-sixth licence applies) —
+    "VI6/5" named F major's chord while the notes say F#."""
     raised, tonic, mediant, dominant = _raised_sixth_tones(key)
-    return _four_tone_voicings(tonic, (raised, mediant, dominant), "VI6/5")
+    return _four_tone_voicings(tonic, (raised, mediant, dominant), "viø6/5")
 
 
 def _raised_sixth_seventh_voicings(key: str) -> list[FourPartChord]:
@@ -230,7 +232,7 @@ def _item_label2(item, key: str) -> str:
     if item == "dim7":
         return "vii°7"
     if item == "add6m":
-        return "VI6/5"
+        return "viø6/5"
     if item == "vi7m":
         return "viø7"
     if item in ("bii7", "bii6/5"):
@@ -1599,7 +1601,8 @@ def ninth_cells(key: str = "C", items: int = 3, seed: int = 1) -> Exercise:
         if way == "true ninth":
             first, ninth, second = _realize_ninth_cell(key, rng, 1)
             plans.append([way])
-            for label, chord in (("I", first), ("V9", ninth), ("I", second)):
+            tonic = degree_label(1, key)  # "i" in minor: the answer is a minor chord
+            for label, chord in ((tonic, first), ("V9", ninth), (tonic, second)):
                 worksheet.append(_measure(number, label, None, key))
                 answer.append(_measure(number, label, list(chord.pitches()), key))
                 number += 1
